@@ -392,6 +392,18 @@ prove (§2.3, the Mac start moved to the test's first line); per-key, changed an
 `gates.md` (§4); the two already-exists notes cited (§2.3, §4). Rejected, with the reasons in §3: a Python lock
 holder with child supervision; child supervision in `snapshot-mac.sh`; isolating clones by moving the lock.
 
+Implementation review, round 1 (`reviewer: codex`). Accepted: the two blockers (the gate binds one line per language
+run: the log of that run alone must hold exactly one `gallery: boundaries` line, the exact zero form, so two lines,
+even two zero ones, are red; an unreadable library folder throws in `GalleryBoundaries` instead of counting as zero);
+`cancelUnregisters` now proves the removal; the Mac language case (`language_boundary_mac`). Rejected: "a descendant that
+inherits descriptor 9 and never exits keeps the lock forever" (decided in §2.1 and §3: it errs on the safe side, the
+waiter names the holder with `lsof`, measured at the landing gate on real runs); "the stub `buildlock` proves stub
+inheritance only" (the landing gate's real concurrent run proves the real one); "I5: the measurement starts after launch
+and covers shared-session http(s) only" (a stated limit in §2.3 and the skill: zeros do not prove the app offline, I5 is
+held by the app having no networking code); `savedKeysList` repeats the list (the documented drift limit); the three
+duplicated end/print/expect lines and the test's `BOUNDARY_ZERO` literal (too small to share across a Swift file and a
+shell test).
+
 ## Steps
 
 1. **The gallery lock** — `scripts/gallery-common.sh` with `take_gallery_lock`; both scripts take it before the lease, the fallback's simulator and the first build, let `xcodebuild` inherit descriptor 9 and close it for `simpool`, `simctl` and `open`, and name the holder on exit 75; the lock cases in `scripts/test_snapshot_gallery.sh`.

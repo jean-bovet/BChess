@@ -124,11 +124,16 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   previews/` line with `: <r> card(s) rendered, <k> kept from earlier imports`. Then read the new or changed PNGs in
   both appearances (see Report). `simpool status` shows nothing leased by the run.
 - **Boundary line**, gated: the render test prints `gallery: boundaries settings=<n> library=<n> network=<n>` (the
-  script forwards it with the other `gallery: ` lines) and a run is good only when it is exactly
-  `gallery: boundaries settings=0 library=0 network=0`. `require_boundary_line` (`scripts/gallery-common.sh`) checks
-  it per language run, before the import: no line, a malformed line or a non-zero counter exits 1 with
-  `the boundary line 'gallery: boundaries settings=0 library=0 network=0' is missing or a counter is not zero [<lang>]: <the line | no line>`,
-  the log kept and nothing imported. What each counter measures (`BChessGalleryTests/GalleryBoundaries.swift`),
+  script forwards it with the other `gallery: ` lines) and a run is good only when its log holds exactly one such
+  line and it is exactly `gallery: boundaries settings=0 library=0 network=0`. `require_boundary_line`
+  (`scripts/gallery-common.sh`) reads the log of that language's snapshot run alone (truncated for every run, one test
+  selected; only the two snapshot tests print the line) before the import: no line, a malformed line or a non-zero
+  counter exits 1 with
+  `the boundary line 'gallery: boundaries settings=0 library=0 network=0' is missing or a counter is not zero [<lang>]: <the line | no line>`;
+  two or more lines, even two zero ones, exit 1 with
+  `the boundary line '…' must appear exactly once, found <n> lines [<lang>]: <the lines, joined by " | ">`;
+  the log is kept and nothing is imported. If the app's Documents folder cannot be read, the snapshot test itself
+  fails (it never counts as zero). What each counter measures (`BChessGalleryTests/GalleryBoundaries.swift`),
   from the start of the render test to its end, on the iPhone, iPad and Duo pass and on the Mac pass alike:
   `settings` = how many of the app's saved keys (`GalleryBoundaries.savedKeys`) hold another value in the real
   `UserDefaults.standard` (the simulator app's, or the sandboxed Mac app's in its container); `library` = how many
@@ -203,8 +208,9 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   runs, the lock held during the build and test and free after, descriptor 9 open in `buildlock`/`xcodebuild` and
   closed in `simpool`, `xcrun` and `open`, a signal during the wait, an orphaned `xcodebuild` keeping the lock, a
   lingering child, a bad `BCHESS_SNAPSHOT_LOCK_WAIT`, `--shutdown` taking none. The boundary gate: a missing, a
-  non-zero (each counter), a malformed and a mixed line, and a line missing in one language only (that language is
-  not imported, English is), on both scripts; the stubs print the zero line.
+  non-zero (each counter), a malformed line, a zero line twice, a zero and a non-zero line, and a line missing in one
+  language only (that language is not imported, English is; a previous language's line never stands in), on both
+  scripts; the stubs print the zero line.
 - DerivedData: `BCHESS_SNAPSHOT_DD`, default `~/Library/Developer/Xcode/DerivedData/BChess-snapshots` (one folder
   for every checkout; a plan passes its own). No SPM packages, so no package flags.
 - Measured (APP-5, 3 scenarios): cold (empty DerivedData, shut-down simulator) boot 39 s, build 61 s, test 59 s,

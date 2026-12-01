@@ -67,20 +67,28 @@ except BlockingIOError:
 }
 
 # require_boundary_line <log> <label>: the render test measures what a run touched outside its own scratch stores (the
-# app's saved settings, its Documents folder, requests on the shared URL session) and prints one line for it. The run is
-# good only when the log holds at least one such line and every one is exactly the zero line: an absent line (an older
-# test, a crash before the end), a malformed one or a non-zero counter returns 1 with the message on stderr, and the
-# caller fails the run before anything is imported. The line itself reaches the output through the caller's `^gallery: `
+# app's saved settings, its Documents folder, requests on the shared URL session) and prints one line for it. <log> is
+# the output of that language's snapshot run alone (both scripts truncate it for every run, and only that one test is
+# selected), so the line is bound to the run. The run is good only when the log holds EXACTLY ONE line starting
+# `gallery: boundaries` and it is exactly the zero line: no line (an older test, a crash before the end), two or more
+# (even two zero ones), a malformed line or a non-zero counter returns 1 with the message on stderr, and the caller
+# fails the run before anything is imported. The line itself reaches the output through the caller's `^gallery: `
 # forwarding.
 require_boundary_line() {
-  local log="$1" label="$2" zero='gallery: boundaries settings=0 library=0 network=0' lines bad
+  local log="$1" label="$2" zero='gallery: boundaries settings=0 library=0 network=0' lines count
   lines="$(grep '^gallery: boundaries' "$log" 2> /dev/null || true)"
-  if [[ -n $lines ]]; then
-    bad="$(printf '%s\n' "$lines" | grep -v -x -F "$zero" | head -n 1 || true)"
-    [[ -z $bad ]] && return 0
-  else
-    bad="no line"
+  if [[ -z $lines ]]; then
+    echo "the boundary line '$zero' is missing or a counter is not zero [$label]: no line" >&2
+    return 1
   fi
-  echo "the boundary line '$zero' is missing or a counter is not zero [$label]: $bad" >&2
-  return 1
+  count="$(printf '%s\n' "$lines" | wc -l | tr -d ' ')"
+  if [[ $count != 1 ]]; then
+    echo "the boundary line '$zero' must appear exactly once, found $count lines [$label]: $(printf '%s\n' "$lines" | tr '\n' '|' | sed 's/|$//; s/|/ | /g')" >&2
+    return 1
+  fi
+  if [[ $lines != "$zero" ]]; then
+    echo "the boundary line '$zero' is missing or a counter is not zero [$label]: $lines" >&2
+    return 1
+  fi
+  return 0
 }

@@ -1319,14 +1319,50 @@ malformed_boundary() {
     boundary_refused "malformed_boundary[mac]" mac "$status" "gallery: boundaries settings=00 library=0 network=0"
 }
 
-mixed_boundary() {   # a zero line and a non-zero one in one log: the non-zero one decides
-    local mixed="$BOUNDARY_ZERO"$'\n'"gallery: boundaries settings=0 library=0 network=3"
+boundary_twice() {   # $1 = case, $2 = gallery|mac, $3 = the two lines (newline-separated), $4 = what the message quotes
+    local n="$1" which="$2" status
+    if [ "$which" = mac ]; then mac_setup; STUB_BOUNDARY="$3" mac --no-open; status=$?
+    else pool_setup; STUB_BOUNDARY="$3" gallery --no-open; status=$?; fi
+    expect "$n" "exits 1" [ "$status" = 1 ]
+    expect "$n" "says the line must appear exactly once, quoting both" grep -q -F "the boundary line '$BOUNDARY_ZERO' must appear exactly once, found 2 lines [en]: $4" "$T/out.log"
+    expect "$n" "nothing imported" bash -c '! grep -q -e "--import" "$0" 2> /dev/null' "$T/pg.log"
+    expect "$n" "no CHECK OK" bash -c '! grep -q "CHECK OK" "$0"' "$T/out.log"
+}
+
+mixed_boundary() {   # a zero line and a non-zero one, or two zero ones, in one log: never green
+    local nonzero="gallery: boundaries settings=0 library=0 network=3"
+    boundary_twice mixed_boundary gallery "$BOUNDARY_ZERO"$'\n'"$nonzero" "$BOUNDARY_ZERO | $nonzero"
+    boundary_twice mixed_boundary_mac mac "$BOUNDARY_ZERO"$'\n'"$nonzero" "$BOUNDARY_ZERO | $nonzero"
+}
+
+two_zero_boundaries() {   # another test or process printing a zero line must not stand in for the run's own
+    boundary_twice two_zero_boundaries gallery "$BOUNDARY_ZERO"$'\n'"$BOUNDARY_ZERO" "$BOUNDARY_ZERO | $BOUNDARY_ZERO"
+    boundary_twice two_zero_boundaries_mac mac "$BOUNDARY_ZERO"$'\n'"$BOUNDARY_ZERO" "$BOUNDARY_ZERO | $BOUNDARY_ZERO"
+}
+
+stale_log_boundary() {   # a previous language's zero line cannot satisfy the next run: the log is truncated per run
     pool_setup
-    STUB_BOUNDARY="$mixed" gallery --no-open; local status=$?
-    boundary_refused mixed_boundary gallery "$status" "gallery: boundaries settings=0 library=0 network=3"
+    cat > "$T/bin/xcodebuild.real" < "$T/bin/xcodebuild"
+    cat > "$T/bin/xcodebuild" <<'STUB'
+#!/bin/bash
+case " $* " in *" -testLanguage fr "*) export STUB_BOUNDARY= ;; esac
+exec "$(dirname "$0")/xcodebuild.real" "$@"
+STUB
+    chmod +x "$T/bin/xcodebuild" "$T/bin/xcodebuild.real"
+    gallery --lang en,fr --only x --no-open; local status=$?
+    expect stale_log_boundary "the French run's missing line is not covered by English's" grep -q -F "$BOUNDARY_MESSAGE [fr]: no line" "$T/out.log"
+    expect stale_log_boundary "exits 1" [ "$status" = 1 ]
     mac_setup
-    STUB_BOUNDARY="$mixed" mac --no-open; status=$?
-    boundary_refused mixed_boundary_mac mac "$status" "gallery: boundaries settings=0 library=0 network=3"
+    cat > "$T/bin/xcodebuild.real" < "$T/bin/xcodebuild"
+    cat > "$T/bin/xcodebuild" <<'STUB'
+#!/bin/bash
+case " $* " in *" -testLanguage fr "*) export STUB_BOUNDARY= ;; esac
+exec "$(dirname "$0")/xcodebuild.real" "$@"
+STUB
+    chmod +x "$T/bin/xcodebuild" "$T/bin/xcodebuild.real"
+    mac --lang en,fr --only x --no-open; status=$?
+    expect stale_log_boundary "Mac: the French run's missing line is not covered by English's" grep -q -F "$BOUNDARY_MESSAGE [fr]: no line" "$T/out.log"
+    expect stale_log_boundary "Mac: exits 1" [ "$status" = 1 ]
 }
 
 language_boundary() {   # the line is missing in the French run only: English is imported, French is not
@@ -1348,13 +1384,30 @@ STUB
     expect language_boundary "released the lease once" bash -c '[ "$(grep -c "simpool release" "$0")" = 1 ]' "$STUB_LOG"
 }
 
+language_boundary_mac() {   # the line is missing in the French run only: English is imported, French is not
+    mac_setup
+    cat > "$T/bin/xcodebuild.real" < "$T/bin/xcodebuild"
+    cat > "$T/bin/xcodebuild" <<'STUB'
+#!/bin/bash
+case " $* " in *" -testLanguage fr "*) export STUB_BOUNDARY= ;; esac
+exec "$(dirname "$0")/xcodebuild.real" "$@"
+STUB
+    chmod +x "$T/bin/xcodebuild" "$T/bin/xcodebuild.real"
+    mac --lang en,fr --only x --no-open; local status=$?
+    expect language_boundary_mac "exits 1" [ "$status" = 1 ]
+    expect language_boundary_mac "names the French run" grep -q -F "$BOUNDARY_MESSAGE [fr]: no line" "$T/out.log"
+    expect language_boundary_mac "English was imported" grep -q -- "--import [^ ]* --partial$" "$T/pg.log"
+    expect language_boundary_mac "French was not" bash -c '! grep -q -e "--lang fr" "$0" 2> /dev/null' "$T/pg.log"
+    expect language_boundary_mac "no check ran" bash -c '! grep -q -e "--check" "$0" 2> /dev/null' "$T/pg.log"
+}
+
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
 pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
 lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock
-missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary language_boundary"
+missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi
     rm -rf "$T"
