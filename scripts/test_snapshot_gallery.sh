@@ -507,6 +507,7 @@ PY
     $PAGE --check > "$T/check.log" 2>&1; local status=$?
     expect skipped "the check passes with the skipped card's pair missing" [ "$status" = 0 ]
     expect skipped "it counts every card" grep -q "CHECK OK \[en\]: 2 cards" "$T/check.log"
+    expect skipped "the line after CHECK OK names the card and why" bash -c '[ "$(sed -n 2p "$0")" = "beta skipped: the Duo cannot mount it" ] && [ "$(wc -l < "$0")" -eq 2 ]' "$T/check.log"
     expect skipped "the page says why" grep -q "not rendered on this pass: the Duo cannot mount it" previews/index.html
     # Without the flag the same gap fails the check
     python3 - previews/data/manifest.json <<'PY'
@@ -520,6 +521,32 @@ PY
     $PAGE --check > "$T/check.log" 2>&1; status=$?
     expect skipped "a missing pair without the flag fails" [ "$status" != 0 ]
     expect skipped "and names the missing image" grep -q "missing: iphone/beta.png" "$T/check.log"
+    expect skipped "no skipped line once the flag is gone" bash -c '! grep -q "skipped:" "$0"' "$T/check.log"
+    cd "$ROOT" || return; rm -rf "$T"
+}
+
+partial_counts() {   # a partial import says how many cards it rendered and how many it kept; a full or language one says nothing more
+    page_setup
+    cd "$TREE" || return
+    fake_run "$T/all" "alpha:" "beta:" "gamma:" "delta:"
+    flag "$T/all/manifest.json" delta skipped '"the Duo cannot mount it"'
+    rm "$T/all/delta.png" "$T/all/delta.dark.png"
+    $PAGE --import "$T/all" > "$T/full.log" 2>&1
+    expect partial_counts "a full import prints no counts" grep -qx "imported 6 image(s) into previews/" "$T/full.log"
+    # The run renders alpha only; its manifest still lists every card
+    mkdir -p "$T/one"; cp "$T/all/alpha.png" "$T/all/alpha.dark.png" "$T/all/manifest.json" "$T/one/"
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1; local status=$?
+    expect partial_counts "the partial import exits zero" [ "$status" = 0 ]
+    expect partial_counts "one rendered, beta and gamma kept, the skipped delta not counted" grep -qx "imported 2 image(s) into previews/: 1 card(s) rendered, 2 kept from earlier imports" "$T/partial.log"
+    # A kept card must have an image: with beta's gone, one is kept
+    rm previews/iphone/beta.png previews/iphone/beta.dark.png
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1
+    expect partial_counts "a card with no image in the gallery is not kept" grep -qx "imported 2 image(s) into previews/: 1 card(s) rendered, 1 kept from earlier imports" "$T/partial.log"
+    $PAGE --import "$T/all" > "$T/full.log" 2>&1
+    expect partial_counts "a second full import prints no counts" grep -qx "imported 6 image(s) into previews/" "$T/full.log"
+    mkdir -p "$T/fr"; cp "$T/all/alpha.png" "$T/all/manifest.json" "$T/fr/"
+    $PAGE --import "$T/fr" --lang fr > "$T/lang.log" 2>&1
+    expect partial_counts "a language import prints no such suffix" bash -c '! grep -q "kept from earlier imports" "$0"' "$T/lang.log"
     cd "$ROOT" || return; rm -rf "$T"
 }
 
@@ -938,6 +965,7 @@ mac_only() {   # --only reaches the test's environment and the importer as --par
     expect mac_only "the rendered card is in place" test -f "$TREE/previews/mac/mac/alpha.png" -a -f "$TREE/previews/mac/mac/alpha.dark.png"
     expect mac_only "the manifest lists both" bash -c 'grep -q alpha "$0" && grep -q beta "$0"' "$TREE/previews/mac/data/manifest.json"
     expect mac_only "the check covers both cards" grep -q "CHECK OK \\[en\\]: 2 cards" "$T/out.log"
+    expect mac_only "the import says one rendered, one kept" grep -q "1 card(s) rendered, 1 kept from earlier imports" "$T/out.log"
     # Without --only the filter is empty and the import is whole: the card that was not rendered is gone
     mac --no-open
     expect mac_only "no --only: an empty filter" called "xcodebuild test .*only=$"
@@ -1230,7 +1258,7 @@ shutdown_takes_no_lock() {
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
-pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
+pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
 lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock"
 for c in ${@:-$ALL}; do
