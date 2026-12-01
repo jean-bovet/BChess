@@ -42,7 +42,9 @@ iOS simulator tests run on a simulator leased with `simpool acquire --spec iphon
 `simpool release <udid>` (also on failure), with `-parallel-testing-enabled NO` and one `-destination`. Never create,
 boot or shut down a simulator by hand. `scripts/snapshot-gallery.sh` and `scripts/elo-match.sh` do this themselves
 (never wrap them); without `simpool`/`buildlock` on PATH they fall back to plain `xcodebuild` (and, for the gallery,
-its own "BChess Agent" simulator).
+its own "BChess Agent" simulator). One gallery run per repo at a time, across worktrees: a second
+`scripts/snapshot-gallery.sh` or `scripts/snapshot-mac.sh` waits (`BCHESS_SNAPSHOT_LOCK_WAIT`, default 600 s), then
+exits 75 naming the holder.
 
 **Gallery.** `/preview-gallery` renders the scenarios on iOS (`scripts/snapshot-gallery.sh`, and `--device duo` for the
 iPhone Duo pass; lifecycle tests `scripts/test_snapshot_gallery.sh`); `scripts/snapshot-mac.sh` renders the Mac
