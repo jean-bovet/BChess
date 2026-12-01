@@ -28,7 +28,7 @@ extension GallerySuites {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
             // The window is this test, first line to last (the simulator app's preferences and Documents folder)
-            let boundaries = GalleryBoundaries()
+            let boundaries = try GalleryBoundaries()
             defer { boundaries.cancel() }
 
             if Self.duoPass {
@@ -71,7 +71,7 @@ extension GallerySuites {
             try encoder.encode(manifest).write(to: directory.appendingPathComponent("manifest.json"))
             print("gallery: \(rendered) scenario(s)")
 
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
             print(counters.line)
             #expect(counters == .zero, "the render crossed a boundary: \(counters.line)")
         }

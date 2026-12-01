@@ -16,7 +16,7 @@ extension MacGallerySuites {
                        "set BCHESS_MAC_SNAPSHOT (TEST_RUNNER_BCHESS_MAC_SNAPSHOT on the xcodebuild command line) to render the Mac gallery"))
         func renderEveryMacScenarioInLightAndDark() async throws {
             // Before the host's windows are closed: the window never starts later than the test
-            let boundaries = GalleryBoundaries()
+            let boundaries = try GalleryBoundaries()
             defer { boundaries.cancel() }
 
             let slugs = MacGalleryScenarios.all.map(\.slug)
@@ -45,7 +45,7 @@ extension MacGallerySuites {
             Self.emit(try Self.manifestData(rendered: frames), as: "manifest.json")
             print("gallery: \(rendered) scenario(s)")
 
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
             print(counters.line)
             #expect(counters == .zero, "the render crossed a boundary: \(counters.line)")
         }

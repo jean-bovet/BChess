@@ -73,22 +73,25 @@ final class GalleryBoundaries {
     private let networkAtStart: Int
     private(set) var isRegistered = false
 
-    init(defaults: UserDefaults = .standard, library: URL = .documentsDirectory) {
+    /// Throws when the library folder exists but cannot be listed or read: an unmeasured boundary must fail the run, not
+    /// read as "nothing changed". A folder that does not exist is empty.
+    init(defaults: UserDefaults = .standard, library: URL = .documentsDirectory) throws {
         self.defaults = defaults
         self.library = library
         settingsAtStart = Self.settings(in: defaults)
-        libraryAtStart = Self.entries(in: library)
+        libraryAtStart = try Self.entries(in: library)
         networkAtStart = GalleryNetworkBoundary.count
         URLProtocol.registerClass(GalleryNetworkBoundary.self)
         isRegistered = true
     }
 
     /// Reads the stores again, unregisters the network boundary and returns the counters.
-    func end() -> Counters {
+    /// Throws, after unregistering, when the library folder can no longer be read (see `init`).
+    func end() throws -> Counters {
+        defer { cancel() }
         let settingsNow = Self.settings(in: defaults)
-        let libraryNow = Self.entries(in: library)
+        let libraryNow = try Self.entries(in: library)
         let networkNow = GalleryNetworkBoundary.count
-        cancel()
         let changedKeys = Self.savedKeys.filter { !Self.same(settingsAtStart[$0] ?? nil, settingsNow[$0] ?? nil) }
         let changedNames = Set(libraryAtStart.keys).union(libraryNow.keys).filter { libraryAtStart[$0] != libraryNow[$0] }
         return Counters(settings: changedKeys.count, library: changedNames.count, network: networkNow - networkAtStart)
@@ -115,15 +118,15 @@ final class GalleryBoundaries {
         }
     }
 
-    private static func entries(in folder: URL) -> [String: Entry] {
-        let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
-        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
+    private static func entries(in folder: URL) throws -> [String: Entry] {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [:] }
+        let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         var found: [String: Entry] = [:]
         for url in urls {
             // The file manager, not cached URL resource values: a rewritten file must read as rewritten.
-            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
-            found[url.lastPathComponent] = Entry(modified: attributes?[.modificationDate] as? Date,
-                                                 size: (attributes?[.size] as? NSNumber)?.intValue)
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            found[url.lastPathComponent] = Entry(modified: attributes[.modificationDate] as? Date,
+                                                 size: (attributes[.size] as? NSNumber)?.intValue)
         }
         return found
     }

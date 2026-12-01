@@ -35,10 +35,10 @@ extension MacGallerySuites {
             let other = try Scratch()
             defer { measured.remove(); other.remove() }
 
-            let boundaries = GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
+            let boundaries = try GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
             NewGame().remember(in: other.defaults)
             try GameLibrary(directory: other.folder, defaults: other.defaults).create(Self.state())
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
 
             #expect(counters.line == Self.zeroLine)
             #expect(counters == .zero)
@@ -50,14 +50,14 @@ extension MacGallerySuites {
             let measured = try Scratch()
             defer { measured.remove() }
 
-            let boundaries = GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
+            let boundaries = try GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
             NewGame().remember(in: measured.defaults)
             try GameLibrary(directory: measured.folder, defaults: measured.defaults).create(Self.state())
             let error = await #expect(throws: URLError.self) {
                 _ = try await URLSession.shared.data(from: try #require(URL(string: "https://gallery.invalid/")))
             }
             #expect(error?.code == .notConnectedToInternet)
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
 
             #expect(counters.line == "gallery: boundaries settings=5 library=1 network=1")
         }
@@ -67,9 +67,9 @@ extension MacGallerySuites {
             let measured = try Scratch()
             defer { measured.remove() }
 
-            let boundaries = GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
+            let boundaries = try GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
             measured.defaults.set("changed", forKey: key)
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
 
             #expect(counters == GalleryBoundaries.Counters(settings: 1, library: 0, network: 0))
         }
@@ -90,9 +90,9 @@ extension MacGallerySuites {
             let measured = try Scratch()
             defer { measured.remove() }
 
-            let boundaries = GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
+            let boundaries = try GalleryBoundaries(defaults: measured.defaults, library: measured.folder)
             GameLibrary(directory: measured.folder, defaults: measured.defaults).lastOpenedName = "Game.bchess"
-            let counters = boundaries.end()
+            let counters = try boundaries.end()
 
             #expect(counters.settings == 1)
         }
@@ -104,13 +104,13 @@ extension MacGallerySuites {
             let library = GameLibrary(directory: scratch.folder, defaults: scratch.defaults)
             let file = try library.create(Self.state())
 
-            let saving = GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
+            let saving = try GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
             try library.save(Self.state("1. e4 e5 *"), to: file)
-            #expect(saving.end().library == 1)
+            #expect(try saving.end().library == 1)
 
-            let deleting = GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
+            let deleting = try GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
             try library.delete(file)
-            #expect(deleting.end().library == 1)
+            #expect(try deleting.end().library == 1)
         }
 
         @Test("a file created, saved and deleted inside one measurement leaves nothing to count")
@@ -119,29 +119,59 @@ extension MacGallerySuites {
             defer { scratch.remove() }
             let library = GameLibrary(directory: scratch.folder, defaults: scratch.defaults)
 
-            let boundaries = GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
+            let boundaries = try GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
             let file = try library.create(Self.state())
             try library.save(Self.state("1. e4 *"), to: file)
             try library.delete(file)
 
-            #expect(boundaries.end().library == 0)
+            #expect(try boundaries.end().library == 0)
+        }
+
+        @Test("an unreadable library fails the measurement instead of reading as empty")
+        func unreadableLibraryThrows() throws {
+            let scratch = try Scratch()
+            defer { scratch.remove() }
+            // A folder that is a file cannot be listed
+            let notAFolder = scratch.folder.appendingPathComponent("file")
+            try Data("x".utf8).write(to: notAFolder)
+            #expect(throws: CocoaError.self) {
+                _ = try GalleryBoundaries(defaults: scratch.defaults, library: notAFolder)
+            }
+
+            // Readable at the start, unreadable at the end: end() throws and leaves nothing registered
+            let folder = scratch.folder.appendingPathComponent("library", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let boundaries = try GalleryBoundaries(defaults: scratch.defaults, library: folder)
+            try FileManager.default.removeItem(at: folder)
+            try Data("x".utf8).write(to: folder)
+            #expect(throws: CocoaError.self) { _ = try boundaries.end() }
+            #expect(!boundaries.isRegistered)
+        }
+
+        @Test("a library folder that does not exist is empty")
+        func missingLibraryIsEmpty() throws {
+            let scratch = try Scratch()
+            defer { scratch.remove() }
+            let missing = scratch.folder.appendingPathComponent("missing", isDirectory: true)
+            let boundaries = try GalleryBoundaries(defaults: scratch.defaults, library: missing)
+            #expect(try boundaries.end() == .zero)
         }
 
         @Test("a run that throws leaves nothing registered")
-        func cancelUnregisters() throws {
+        func cancelUnregisters() async throws {
             let scratch = try Scratch()
             defer { scratch.remove() }
 
-            let ended = GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
-            #expect(ended.isRegistered)
-            _ = ended.end()
-            #expect(!ended.isRegistered)
-
-            let cancelled = GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
+            let cancelled = try GalleryBoundaries(defaults: scratch.defaults, library: scratch.folder)
             #expect(cancelled.isRegistered)
             cancelled.cancel()
             #expect(!cancelled.isRegistered)
-            // A second cancel does nothing: the boundary is gone, a request would now reach the network.
+            // The protocol is really gone: a request to this machine's own closed port (it never leaves the Mac) is
+            // not seen by it. With the class still registered, it would be counted and refused.
+            let before = GalleryNetworkBoundary.count
+            _ = try? await URLSession.shared.data(from: try #require(URL(string: "http://127.0.0.1:1/")))
+            #expect(GalleryNetworkBoundary.count == before)
+            // A second cancel does nothing
             cancelled.cancel()
             #expect(!cancelled.isRegistered)
         }
