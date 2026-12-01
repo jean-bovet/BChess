@@ -20,14 +20,25 @@ setup() {   # $1 = state of the "BChess Agent" simulator: Booted | Shutdown | mi
     T="$(mktemp -d)"
     mkdir -p "$T/bin"
     export TMPDIR="$T" STUB_LOG="$T/calls.log" STUB_STATE="$T/state" BCHESS_SNAPSHOT_DD="$T/dd" BCHESS_SNAPSHOT_KILL_GRACE=1 \
-        STUB_UDID="$UDID"
-    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK
+        STUB_UDID="$UDID" BCHESS_SNAPSHOT_LOCK="$T/gallery.lock"
+    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER BCHESS_SNAPSHOT_LOCK_WAIT
     : > "$STUB_LOG"
+    # probe NAME: appends "NAME fd9=open|closed lock=held|free" to probe.log: whether the stub inherited the gallery
+    # lock's descriptor 9, and whether the lock is held at that moment
+    cat > "$T/probe.sh" <<'PROBE'
+probe() {
+    local fd=closed lk=free
+    { true >&9; } 2>/dev/null && fd=open
+    /usr/bin/lockf -k -s -t 0 "$BCHESS_SNAPSHOT_LOCK" true 2>/dev/null || lk=held
+    echo "$1 fd9=$fd lock=$lk" >> "$TMPDIR/probe.log"
+}
+PROBE
     if [ "$1" = missing ]; then : > "$STUB_STATE"; else echo "$1" > "$STUB_STATE"; fi
     # The state file holds the simulator's state (Booted|Shutdown); empty = it does not exist.
     cat > "$T/bin/xcrun" <<'STUB'
 #!/bin/bash
 echo "$*" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe xcrun
 [ "$1" = simctl ] || exit 99
 state="$(cat "$STUB_STATE")"
 case "$2" in
@@ -45,6 +56,7 @@ STUB
     cat > "$T/bin/xcodebuild" <<'STUB'
 #!/bin/bash
 echo "xcodebuild $* device=${TEST_RUNNER_BCHESS_SNAPSHOT_DEVICE:-}" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe "xcodebuild $1"
 case "$1" in
     build-for-testing)
         [ -n "${STUB_BUILD_BLOCK:-}" ] && { echo $$ > "$TMPDIR/xcb.pid"; exec sleep 60; }
@@ -53,6 +65,7 @@ case "$1" in
     test-without-building)
         [ -n "${STUB_TEST_BLOCK:-}" ] && { echo $$ > "$TMPDIR/xcb.pid"; exec sleep 60; }
         [ "${STUB_TEST_MODE:-ok}" = fail ] && exit 1
+        [ -n "${STUB_TEST_LINGER:-}" ] && sleep 3 < /dev/null > /dev/null 2>&1 &
         mkdir -p "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR"; echo '[]' > "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR/manifest.json"
         echo "gallery: 0 scenario(s) rendered"
         exit 0 ;;
@@ -63,12 +76,17 @@ STUB
 #!/bin/bash
 echo "caffeinate $*" >> "$STUB_LOG"
 STUB
+    cat > "$T/bin/open" <<'STUB'
+#!/bin/bash
+echo "open $*" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe open
+STUB
     chmod +x "$T/bin/"*
     export PATH="$T/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     MARKER="$T/bchess-snapshot-gallery.$UDID.booted"
     TREE="$T/tree"; mkdir -p "$TREE/scripts"
     cp "$SCRIPT" "$TREE/scripts/snapshot-gallery.sh"
-    cp "$ROOT/scripts/languages.sh" "$TREE/scripts/languages.sh"
+    cp "$ROOT/scripts/languages.sh" "$ROOT/scripts/gallery-common.sh" "$TREE/scripts/"
     cat > "$TREE/scripts/preview-gallery.py" <<'STUB'
 import os, sys
 with open(os.environ['TMPDIR'] + '/pg.log', 'a') as handle:
@@ -91,6 +109,7 @@ pool_setup() {
     cat > "$T/bin/simpool" <<'STUB'
 #!/bin/bash
 echo "simpool $*" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe "simpool $1"
 case "$1" in
     acquire)
         [ -n "${STUB_ACQUIRE_FAIL:-}" ] && { echo "simpool: no simulator within the wait" >&2; exit 75; }
@@ -103,6 +122,7 @@ STUB
     cat > "$T/bin/buildlock" <<'STUB'
 #!/bin/bash
 echo "buildlock $*" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe buildlock
 log=""
 while [ "$1" != -- ]; do
     case "$1" in --log) log="$2"; shift 2 ;; --folder|--wait) shift 2 ;; *) shift ;; esac
@@ -236,6 +256,7 @@ pool_signalled() {   # $1 = signal, $2 = phase (acquire|build|test)
     for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
     expect "$name" "ended within 3 s of the signal" bash -c '! kill -0 "$0" 2>/dev/null' "$pid"
     expect "$name" "the blocking child was stopped" bash -c '! kill -0 "$(cat "$0")" 2>/dev/null' "$pidfile"
+    expect "$name" "the gallery lock is free" lock_free
     kill -KILL "$pid" 2>/dev/null; [ -s "$pidfile" ] && kill -KILL "$(cat "$pidfile")" 2>/dev/null
     wait "$pid"; local status=$?
     expect "$name" "exits $want" [ "$status" = "$want" ]
@@ -843,10 +864,12 @@ mac_setup() {   # the pool stubs (buildlock), a stub xcodebuild that prints file
     cat > "$T/bin/xcodebuild" <<'STUB'
 #!/bin/bash
 echo "xcodebuild $* snapshot=${TEST_RUNNER_BCHESS_MAC_SNAPSHOT:-} only=${TEST_RUNNER_BCHESS_SNAPSHOT_ONLY:-}" >> "$STUB_LOG"
+. "$TMPDIR/probe.sh"; probe "xcodebuild $1"
 case " $* " in
     *" -only-testing:BChessMacGalleryTests/MacGallerySuites/MacSnapshotGalleryTests "*) ;;
     *) exit 0 ;;
 esac
+[ -n "${STUB_TEST_BLOCK:-}" ] && { echo $$ > "$TMPDIR/xcb.pid"; exec sleep 60; }
 [ "${STUB_TEST_MODE:-ok}" = fail ] && exit 1
 if [ "${STUB_MAC_FILES:-}" != none ]; then
     echo "mac-gallery-file alpha.png $(cat "$STUB_PNG_LIGHT")"
@@ -862,7 +885,7 @@ STUB
     export STUB_PNG_LIGHT="$T/light.b64" STUB_PNG_DARK="$T/dark.b64"
     unset STUB_MAC_FILES
     cp "$SCRIPT_MAC" "$TREE/scripts/snapshot-mac.sh"
-    cp "$ROOT/scripts/languages.sh" "$TREE/scripts/languages.sh"
+    cp "$ROOT/scripts/languages.sh" "$ROOT/scripts/gallery-common.sh" "$TREE/scripts/"
     # The page script records what it was given and where it was told to write
     cat > "$TREE/scripts/preview-gallery.py" <<'STUB'
 import os, sys
@@ -966,11 +989,250 @@ PY
     unset PREVIEW_GALLERY_OUT
     cd "$ROOT" || return; rm -rf "$T"
 }
+
+# --- the gallery lock: one run per repo, held through descriptor 9 ---
+
+lock_free() { /usr/bin/lockf -k -s -t 0 "$BCHESS_SNAPSHOT_LOCK" true 2> /dev/null; }
+lock_held() { ! lock_free; }
+wait_for() {   # $1 = seconds, rest = condition: retried every 0.1 s
+    local n="$1" i; shift
+    for i in $(seq 1 $(( n * 10 ))); do "$@" && return 0; sleep 0.1; done
+    "$@"
+}
+dead_pid() { sh -c 'echo $$'; }
+HOLDER_LINE=""
+hold_lock() {   # $1 = seconds, $2 = pid of the recorded holder (default: a dead one); holds the lock like another run's xcodebuild
+    HOLDER_LINE="pid ${2:-$(dead_pid)} · /somewhere/else · since 2026-12-01 10:00:00"
+    echo "$HOLDER_LINE" > "$BCHESS_SNAPSHOT_LOCK"
+    /usr/bin/lockf -k "$BCHESS_SNAPSHOT_LOCK" sleep "$1" > /dev/null 2>&1 &
+    HOLDER=$!
+    wait_for 5 lock_held
+}
+drop_lock() { pkill -P "$HOLDER" 2> /dev/null; kill "$HOLDER" 2> /dev/null; wait "$HOLDER" 2> /dev/null; }
+probed() { grep -q -- "$1" "$T/probe.log"; }
+not_probed() { ! probed "$1"; }
+run_script() {   # $1 = gallery|mac, rest = arguments: the script in the background (its pid in $PID), output in out.log
+    local which="$1"; shift
+    if [ "$which" = mac ]; then "$TREE/scripts/snapshot-mac.sh" "$@" > "$T/out.log" 2>&1 &
+    else "$TREE/scripts/snapshot-gallery.sh" "$@" > "$T/out.log" 2>&1 & fi
+    PID=$!
+}
+first_line_is_holder() {   # $1 = the script's pid
+    [ "$(head -n 1 "$BCHESS_SNAPSHOT_LOCK")" = "pid $1 · $TREE · since $(sed -n '1s/.* since //p' "$BCHESS_SNAPSHOT_LOCK")" ] \
+        && head -n 1 "$BCHESS_SNAPSHOT_LOCK" | grep -q "since [0-9]\{4\}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$"
+}
+
+lock_times_out() {
+    pool_setup
+    hold_lock 30
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; local status=$?
+    drop_lock
+    expect lock_times_out "exits 75" [ "$status" = 75 ]
+    expect lock_times_out "says it waits, quoting the holder" grep -q -F "waiting for another gallery run (up to 1 s): $HOLDER_LINE" "$T/out.log"
+    expect lock_times_out "says it gave up, quoting the holder" grep -q -F "another gallery run still holds the lock after 1 s: $HOLDER_LINE" "$T/out.log"
+    expect lock_times_out "notes that the holder has ended" grep -q "that run has ended; a build it started still holds the lock: lsof" "$T/out.log"
+    expect lock_times_out "no simulator leased" not_called "simpool acquire"
+    expect lock_times_out "no xcodebuild" not_called xcodebuild
+    # A live holder carries no "has ended" note
+    pool_setup
+    hold_lock 30 "$$"
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?
+    drop_lock
+    expect lock_times_out "a live holder: exits 75" [ "$status" = 75 ]
+    expect lock_times_out "a live holder: no ended note" bash -c '! grep -q "has ended" "$0"' "$T/out.log"
+    # An empty lock file: the holder is not recorded
+    pool_setup
+    /usr/bin/lockf -k "$BCHESS_SNAPSHOT_LOCK" sleep 30 > /dev/null 2>&1 & HOLDER=$!
+    wait_for 5 lock_held
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?
+    drop_lock
+    expect lock_times_out "no record: says so" grep -q "holder not recorded" "$T/out.log"
+}
+
+lock_times_out_fallback() {
+    setup Shutdown
+    hold_lock 30
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; local status=$?
+    drop_lock
+    expect lock_times_out_fallback "exits 75" [ "$status" = 75 ]
+    expect lock_times_out_fallback "no simctl call at all (no listing, no create, no boot)" not_called simctl
+    expect lock_times_out_fallback "no xcodebuild" not_called xcodebuild
+    expect lock_times_out_fallback "no marker written" bash -c '! ls "$0"/bchess-snapshot-gallery.*.booted >/dev/null 2>&1' "$T"
+}
+
+lock_times_out_caller_simulator() {   # a caller that holds a simulator never waits
+    pool_setup
+    hold_lock 30
+    SECONDS=0
+    SIMULATOR_UDID="99999999-0000-0000-0000-000000000000" BCHESS_SNAPSHOT_LOCK_WAIT=30 gallery --no-open; local status=$?
+    local took=$SECONDS
+    drop_lock
+    expect lock_times_out_caller_simulator "exits 75" [ "$status" = 75 ]
+    expect lock_times_out_caller_simulator "within 2 s" [ "$took" -le 2 ]
+    expect lock_times_out_caller_simulator "says it is not waiting" grep -q "(not waiting: the caller holds a simulator)" "$T/out.log"
+    expect lock_times_out_caller_simulator "no xcodebuild" not_called xcodebuild
+}
+
+lock_times_out_mac() {
+    mac_setup
+    hold_lock 30
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 mac --no-open; local status=$?
+    drop_lock
+    expect lock_times_out_mac "exits 75" [ "$status" = 75 ]
+    expect lock_times_out_mac "quotes the holder" grep -q -F "another gallery run still holds the lock after 1 s: $HOLDER_LINE" "$T/out.log"
+    expect lock_times_out_mac "no xcodebuild" not_called xcodebuild
+    expect lock_times_out_mac "nothing imported" test ! -e "$T/imported.txt"
+}
+
+lock_waits_then_runs() {
+    pool_setup
+    hold_lock 1
+    BCHESS_SNAPSHOT_LOCK_WAIT=10 gallery --no-open; local status=$?
+    drop_lock
+    expect lock_waits_then_runs "exits zero" [ "$status" = 0 ]
+    expect lock_waits_then_runs "said it waits" grep -q "waiting for another gallery run (up to 10 s)" "$T/out.log"
+    expect lock_waits_then_runs "reached CHECK OK" grep -q "CHECK OK" "$T/out.log"
+    mac_setup
+    hold_lock 1
+    BCHESS_SNAPSHOT_LOCK_WAIT=10 mac --no-open; status=$?
+    drop_lock
+    expect lock_waits_then_runs "the Mac script waits too" [ "$status" = 0 ]
+    expect lock_waits_then_runs "the Mac script reached CHECK OK" grep -q "CHECK OK" "$T/out.log"
+}
+
+lock_held_and_released() {
+    local mode status pid
+    for mode in pool fallback test_fails mac mac_test_fails; do
+        case "$mode" in
+            pool) pool_setup ;;
+            fallback) setup Shutdown ;;
+            test_fails) pool_setup; export STUB_TEST_MODE=fail ;;
+            mac) mac_setup ;;
+            mac_test_fails) mac_setup; export STUB_TEST_MODE=fail ;;
+        esac
+        case "$mode" in mac*) run_script mac --no-open ;; *) run_script gallery --no-open ;; esac
+        pid=$PID; wait "$pid"; status=$?
+        expect "lock_held_and_released[$mode]" "the build and test (or the Mac test) found the lock held" bash -c \
+            'grep "^xcodebuild " "$0" | grep -v "lock=held" | grep -q . && exit 1; grep -q "^xcodebuild " "$0"' "$T/probe.log"
+        expect "lock_held_and_released[$mode]" "the lock is free after the script" lock_free
+        expect "lock_held_and_released[$mode]" "the file's first line names the script, the tree and the time" first_line_is_holder "$pid"
+        case "$mode" in *fails) expect "lock_held_and_released[$mode]" "the run failed" [ "$status" != 0 ] ;; *) expect "lock_held_and_released[$mode]" "the run passed" [ "$status" = 0 ] ;; esac
+        rm -rf "$T"
+    done
+    pool_setup
+    run_script gallery --no-open; wait "$PID"
+    expect lock_held_and_released "build and test both probed" bash -c '[ "$(grep -c "^xcodebuild .* lock=held" "$0")" = 2 ]' "$T/probe.log"
+}
+
+lock_inheritance() {   # descriptor 9: open in buildlock and xcodebuild, closed in everything that may outlive the run
+    local mode
+    for mode in pool fallback mac; do
+        case "$mode" in pool) pool_setup ;; fallback) setup Shutdown ;; mac) mac_setup ;; esac
+        # No --no-open: the stub `open` is probed too
+        if [ "$mode" = mac ]; then mac; else gallery; fi
+        local n="lock_inheritance[$mode]"
+        expect "$n" "the stub xcodebuild ran for the build and the test (or the Mac test)" probed "^xcodebuild "
+        expect "$n" "xcodebuild inherited descriptor 9" not_probed "^xcodebuild [a-z-]* fd9=closed"
+        expect "$n" "xcodebuild saw it open" probed "^xcodebuild [a-z-]* fd9=open"
+        expect "$n" "open: closed" probed "^open fd9=closed"
+        expect "$n" "open: never open" not_probed "^open fd9=open"
+        if [ "$mode" != fallback ]; then
+            expect "$n" "buildlock inherited it" probed "^buildlock fd9=open"
+            expect "$n" "buildlock never saw it closed" not_probed "^buildlock fd9=closed"
+        fi
+        if [ "$mode" = pool ]; then
+            expect "$n" "simpool acquire: closed" probed "^simpool acquire fd9=closed"
+            expect "$n" "simpool release: closed" probed "^simpool release fd9=closed"
+            expect "$n" "simpool: never open" not_probed "^simpool [a-z]* fd9=open"
+        fi
+        if [ "$mode" = fallback ]; then
+            expect "$n" "xcrun (simctl): closed" probed "^xcrun fd9=closed"
+            expect "$n" "xcrun (simctl): never open" not_probed "^xcrun fd9=open"
+        fi
+        rm -rf "$T"
+    done
+}
+
+lock_wait_signalled() {   # TERM during the wait: exit 143 at once, nothing leased
+    pool_setup
+    hold_lock 30
+    BCHESS_SNAPSHOT_LOCK_WAIT=30 run_script gallery --no-open
+    local pid=$PID i
+    wait_for 5 grep -q "waiting for another gallery run" "$T/out.log"
+    SECONDS=0
+    kill -TERM "$pid"
+    wait "$pid"; local status=$?
+    expect lock_wait_signalled "exits 143" [ "$status" = 143 ]
+    expect lock_wait_signalled "within 3 s" [ "$SECONDS" -le 3 ]
+    expect lock_wait_signalled "nothing leased" not_called "simpool"
+    expect lock_wait_signalled "no xcodebuild" not_called xcodebuild
+    drop_lock
+}
+
+orphan_keeps_lock() {   # $1 = gallery|mac, $2 = signal that ends the script
+    local which="${1:-gallery}" sig="${2:-KILL}" n
+    n="orphan_keeps_lock[$which,$sig]"
+    if [ "$which" = mac ]; then mac_setup; else pool_setup; fi
+    STUB_TEST_BLOCK=1 run_script "$which" --no-open
+    local pid=$PID
+    wait_for 10 test -s "$T/xcb.pid"
+    local stub; stub="$(cat "$T/xcb.pid")"
+    kill -"$sig" "$pid"
+    wait "$pid" 2> /dev/null
+    expect "$n" "the script is gone" bash -c '! kill -0 "$0" 2>/dev/null' "$pid"
+    expect "$n" "the stub xcodebuild lives" kill -0 "$stub"
+    expect "$n" "the lock is held" lock_held
+    local acquires; acquires="$(grep -c "simpool acquire" "$STUB_LOG")"
+    local status
+    if [ "$which" = mac ]; then BCHESS_SNAPSHOT_LOCK_WAIT=1 mac --no-open; status=$?
+    else BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?; fi
+    expect "$n" "a second run exits 75" [ "$status" = 75 ]
+    expect "$n" "it says the holder's run has ended" grep -q "that run has ended; a build it started still holds the lock" "$T/out.log"
+    expect "$n" "it leased nothing" bash -c '[ "$(grep -c "simpool acquire" "$0")" = "$1" ]' "$STUB_LOG" "$acquires"
+    kill "$stub" 2> /dev/null
+    wait_for 5 lock_free
+    expect "$n" "the lock is free once the stub is gone" lock_free
+}
+orphan_keeps_lock_gallery() { orphan_keeps_lock gallery KILL; }
+orphan_keeps_lock_mac() { orphan_keeps_lock mac TERM; orphan_keeps_lock mac KILL; }
+
+lingering_child_keeps_lock() {   # an xcodebuild that leaves a process behind keeps the lock until that ends
+    pool_setup
+    STUB_TEST_LINGER=1 gallery --no-open; local status=$?
+    expect lingering_child_keeps_lock "the run ends CHECK OK" grep -q "CHECK OK" "$T/out.log"
+    expect lingering_child_keeps_lock "exits zero" [ "$status" = 0 ]
+    expect lingering_child_keeps_lock "the lock is still held by the sleeper" lock_held
+    wait_for 8 lock_free
+    expect lingering_child_keeps_lock "free once it ends" lock_free
+}
+
+lock_bad_wait() {
+    pool_setup
+    BCHESS_SNAPSHOT_LOCK_WAIT=soon gallery --no-open; local status=$?
+    expect lock_bad_wait "exits 2" [ "$status" = 2 ]
+    expect lock_bad_wait "says what is wrong" grep -q "BCHESS_SNAPSHOT_LOCK_WAIT must be a number" "$T/out.log"
+    expect lock_bad_wait "nothing leased" not_called "simpool"
+    expect lock_bad_wait "no xcodebuild" not_called xcodebuild
+}
+
+shutdown_takes_no_lock() {
+    setup Booted
+    hold_lock 30
+    SECONDS=0
+    gallery --shutdown; local status=$?
+    local took=$SECONDS
+    drop_lock
+    expect shutdown_takes_no_lock "exits zero" [ "$status" = 0 ]
+    expect shutdown_takes_no_lock "at once" [ "$took" -le 2 ]
+    expect shutdown_takes_no_lock "did not wait" bash -c '! grep -q "waiting for another" "$0"' "$T/out.log"
+}
+
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
 pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
-mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac"
+mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
+lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi
     rm -rf "$T"

@@ -21,6 +21,11 @@
 #   --no-open       do not open previews/index.html at the end
 #   --shutdown      fallback only: shut the simulator down (after a series of --keep-booted runs) and exit
 #
+# One gallery run per repo (also against snapshot-mac.sh): the run takes scripts/gallery-common.sh's lock before the
+# lease, the fallback's simulator and the first build, and waits up to BCHESS_SNAPSHOT_LOCK_WAIT seconds (default 600)
+# for another run; exit 75 when that runs out. The lock outlives the script for as long as an xcodebuild it started
+# runs. --shutdown renders nothing and takes no lock.
+#
 # The simulator comes from the machine-wide pool when `simpool` and `buildlock` are both on PATH: `simpool acquire
 # --spec iphone` (iPhone 17 Pro, iOS 27.0) leases a booted simulator to this script, waiting when the pool is full,
 # and the cleanup gives it back with `simpool release` (still booted) on success, failure and INT/TERM/HUP. The
@@ -62,6 +67,7 @@ esac
 [[ -n "$SIM" ]] || SIM="$DEFAULT_SIM"
 # The languages: the whitelist and the region of each, shared with snapshot-mac.sh
 . scripts/languages.sh
+. scripts/gallery-common.sh
 parse_languages "$LANGS"
 for lang in "${LANG_LIST[@]}"; do
   if [[ $lang != en && -z "$ONLY" ]]; then
@@ -74,6 +80,14 @@ OUT="previews"
 if [[ $DEVICE == duo ]]; then OUT="previews/duo"; fi
 if [[ $DEVICE == ipad ]]; then OUT="previews/ipad"; fi
 export PREVIEW_GALLERY_OUT="$OUT"
+
+# The signals first: INT, TERM and HUP during the lock's wait leave nothing to clean up.
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+if [[ $ONLY_SHUTDOWN == 0 ]]; then take_gallery_lock; fi
+# Foreground simctl calls close the lock's descriptor 9: a simulator left booted by --keep-booted must not hold it.
+simctl() { xcrun simctl "$@" 9>&-; }
 
 # The machine-wide simulator pool and build lock, when both are installed.
 POOL=0
@@ -92,7 +106,7 @@ if [[ $POOL == 1 ]]; then
 else
 # --- fallback: the script's own simulator ---
 # The one place that may fail the run: a failing simctl must abort, never read as "nothing booted"
-AVAILABLE="$(xcrun simctl list devices available)"
+AVAILABLE="$(simctl list devices available)"
 udid_of() { printf '%s\n' "$AVAILABLE" | grep -F "    $1 (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/'; }
 # A caller-supplied simulator is borrowed in this mode too: never marked, created, booted, shut down or released
 CALLER_SIM=0
@@ -109,9 +123,9 @@ set_marker() { MARKER="${TMPDIR:-/tmp}/bchess-snapshot-gallery.$UDID.booted"; }
 owned() { [[ -n "$UDID" && -n "$MARKER" && -f "$MARKER" && "$(cat "$MARKER")" == "$UDID" ]]; }
 release() {
   owned || return 0
-  if xcrun simctl shutdown "$UDID" 2>/dev/null; then rm -f "$MARKER"; return 0; fi
+  if simctl shutdown "$UDID" 2>/dev/null; then rm -f "$MARKER"; return 0; fi
   # A device that is already shut down is also released; anything else keeps the marker
-  if STATE="$(xcrun simctl list devices booted)" && ! printf '%s\n' "$STATE" | grep -q -F "$UDID"; then rm -f "$MARKER"; return 0; fi
+  if STATE="$(simctl list devices booted)" && ! printf '%s\n' "$STATE" | grep -q -F "$UDID"; then rm -f "$MARKER"; return 0; fi
   echo "Could not shut down $UDID; keeping $MARKER so a later --shutdown can retry." >&2
   return 1
 }
@@ -125,11 +139,11 @@ fi
 if [[ -z "$UDID" ]]; then
   if [[ $DEVICE == duo ]]; then
     # The iPhone Duo device type exists on the iOS 27.1 runtime only
-    UDID="$(xcrun simctl create "$SIM" "iPhone Duo" "com.apple.CoreSimulator.SimRuntime.iOS-27-1")"
+    UDID="$(simctl create "$SIM" "iPhone Duo" "com.apple.CoreSimulator.SimRuntime.iOS-27-1")"
   elif [[ $DEVICE == ipad ]]; then
-    UDID="$(xcrun simctl create "$SIM" "iPad Pro 13-inch (M5)")"
+    UDID="$(simctl create "$SIM" "iPad Pro 13-inch (M5)")"
   else
-    UDID="$(xcrun simctl create "$SIM" "iPhone 17 Pro")"
+    UDID="$(simctl create "$SIM" "iPhone 17 Pro")"
   fi
 fi
 if [[ $CALLER_SIM == 0 ]]; then set_marker; fi
@@ -138,7 +152,7 @@ if [[ $CALLER_SIM == 0 ]]; then set_marker; fi
 # Wait up to 10 minutes for the others to go away.
 # A failing listing must abort the run, never read as "nothing booted" (a command substitution hides errexit).
 list_booted() {
-  BOOTED="$(xcrun simctl list devices booted)" || { echo "Could not list the booted simulators; not booting anything." >&2; exit 1; }
+  BOOTED="$(simctl list devices booted)" || { echo "Could not list the booted simulators; not booting anything." >&2; exit 1; }
 }
 others() { printf '%s\n' "$BOOTED" | grep -E '\([0-9A-F-]{36}\)' | grep -v -F "$UDID" || true; }
 OTHERS=""
@@ -149,7 +163,8 @@ for _ in $(seq 1 40); do
   [[ -z "$OTHERS" ]] && break
   echo "Another simulator is booted; waiting 15 s (it is not ours to stop):" >&2
   echo "$OTHERS" >&2
-  sleep 15
+  sleep 15 9>&- &   # in the background and waited for: a signal ends the wait at once
+  wait $!
 done
 if [[ -n "$OTHERS" ]]; then
   echo "Another simulator is still booted after 10 minutes; not booting a second one." >&2
@@ -179,7 +194,7 @@ cleanup() {
     # A lease granted while the script was being signalled is given back too.
     if [[ -n "$LEASE_OUT" ]]; then LEASED="$(cat "$LEASE_OUT" 2>/dev/null || true)"; fi
     if [[ -n "$LEASED" ]]; then
-      simpool release "$LEASED" --app "$APP_BUNDLE_ID" \
+      simpool release "$LEASED" --app "$APP_BUNDLE_ID" 9>&- \
         || { echo "Could not give simulator $LEASED back to the pool (simpool status)." >&2; status=1; }
     fi
   # A simulator that was already booted when we started, or one the caller asked to keep, stays up.
@@ -189,9 +204,6 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
 
 # xcodebuild, its output in $LOG: under buildlock on the DerivedData folder with the pool (a build takes a build
 # slot, a test does not). In the background and waited for, so a signal reaches the cleanup, which stops it.
@@ -226,14 +238,15 @@ elif [[ $POOL == 1 ]]; then
   LEASE_OUT="$WORK/lease"
   : > "$LEASE_OUT"
   rc=0
-  simpool acquire --spec "$DEVICE" --pid $$ > "$LEASE_OUT" < /dev/null &
+  simpool acquire --spec "$DEVICE" --pid $$ > "$LEASE_OUT" < /dev/null 9>&- &
   CHILD=$!
   wait "$CHILD" || rc=$?
   CHILD=""
   LEASED="$(cat "$LEASE_OUT")"; LEASE_OUT=""
   UDID="$LEASED"
   if [[ $rc != 0 || -z "$UDID" ]]; then
-    # Exit 1, not simpool's 75 (a wait that ran out): a wrapper under buildlock would read 75 as its own lock wait.
+    # Exit 1, not simpool's 75 (a wait that ran out): 75 here means the gallery lock's wait ran out, and a wrapper under
+    # buildlock would read it as its own lock wait.
     echo "No $DEVICE simulator from the pool (simpool exit $rc; simpool status shows who holds them)." >&2
     exit 1
   fi
@@ -250,7 +263,7 @@ else
   fi
   # The marker is written only for a simulator the listing shows as not booted
   if ! printf '%s\n' "$BOOTED" | grep -q -F "$UDID"; then echo "$UDID" > "$MARKER"; fi
-  xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1   # boots when needed, returns when ready
+  simctl bootstatus "$UDID" -b > /dev/null 2>&1   # boots when needed, returns when ready
 fi
 T_BOOT=$(now)
 run_xcodebuild build build-for-testing -project BChess.xcodeproj -scheme "BChess (iOS)" -destination "id=$UDID" \
@@ -284,4 +297,4 @@ rm -f "$LOG"
 echo "network: none (I5)"
 [[ $POOL == 1 ]] && BOOT_LABEL=lease || BOOT_LABEL=boot
 echo "timings: $BOOT_LABEL $(elapsed "$T0" "$T_BOOT"), build $(elapsed "$T_BOOT" "$T_BUILD"), test $(elapsed "$T_BUILD" "$T_TEST"), total $(elapsed "$T0" "$(now)")"
-if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html"; fi
+if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html" 9>&-; fi
