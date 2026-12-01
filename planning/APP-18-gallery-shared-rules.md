@@ -404,6 +404,10 @@ held by the app having no networking code); `savedKeysList` repeats the list (th
 duplicated end/print/expect lines and the test's `BOUNDARY_ZERO` literal (too small to share across a Swift file and a
 shell test).
 
+Implementation review, round 2 (reviewer: codex): one blocker — `fileExists` hid a library under an unreadable parent; fixed in 6d18316 (only 'no such file' is an empty library). The stale-log and Mac-language cases noted as regression pins. Round 3 (reviewer: codex): none, substantive: no.
+
+Landing gate 2026-12-01 (fresh build folder, tree 6d18316): Mac `Test run with 278 tests in 23 suites passed` and `Test run with 52 tests in 8 suites passed`, `Test gtest(_:) with 260 test cases passed` (one known issue in GamesTests, pre-existing); UCI build and the four warnings lines clean; `scripts/test_snapshot_gallery.sh` `all lifecycle checks passed`; `bash -n` and `git diff --check` clean. Real runs: iPhone `CHECK OK [en]: 86 cards`, concurrent Mac run exit 75 naming the holder, Mac `CHECK OK [en]: 12 cards`, `--only settings` `1 card(s) rendered, 85 kept from earlier imports`, `--device duo` two `skipped:` lines; every run's boundary line `settings=0 library=0 network=0`; the lock free at once after each run, and held while a killed Mac run's `xcodebuild` lived.
+
 ## Steps
 
 1. **The gallery lock** — `scripts/gallery-common.sh` with `take_gallery_lock`; both scripts take it before the lease, the fallback's simulator and the first build, let `xcodebuild` inherit descriptor 9 and close it for `simpool`, `simctl` and `open`, and name the holder on exit 75; the lock cases in `scripts/test_snapshot_gallery.sh`.
