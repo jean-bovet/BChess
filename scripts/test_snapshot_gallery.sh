@@ -21,7 +21,7 @@ setup() {   # $1 = state of the "BChess Agent" simulator: Booted | Shutdown | mi
     mkdir -p "$T/bin"
     export TMPDIR="$T" STUB_LOG="$T/calls.log" STUB_STATE="$T/state" BCHESS_SNAPSHOT_DD="$T/dd" BCHESS_SNAPSHOT_KILL_GRACE=1 \
         STUB_UDID="$UDID" BCHESS_SNAPSHOT_LOCK="$T/gallery.lock"
-    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER BCHESS_SNAPSHOT_LOCK_WAIT
+    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER STUB_BOUNDARY BCHESS_SNAPSHOT_LOCK_WAIT
     : > "$STUB_LOG"
     # probe NAME: appends "NAME fd9=open|closed lock=held|free" to probe.log: whether the stub inherited the gallery
     # lock's descriptor 9, and whether the lock is held at that moment
@@ -68,6 +68,8 @@ case "$1" in
         [ -n "${STUB_TEST_LINGER:-}" ] && sleep 3 < /dev/null > /dev/null 2>&1 &
         mkdir -p "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR"; echo '[]' > "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR/manifest.json"
         echo "gallery: 0 scenario(s) rendered"
+        # The measured boundary line the real test prints; STUB_BOUNDARY replaces it, an empty one prints none
+        [ -n "${STUB_BOUNDARY-x}" ] && printf '%s\n' "${STUB_BOUNDARY-gallery: boundaries settings=0 library=0 network=0}"
         exit 0 ;;
 esac
 exit 0
@@ -204,6 +206,8 @@ pool_run() {
     expect pool_run "released the lease" called "simpool release $POOL_UDID --app ch.arizona-software.BChess"
     expect pool_run "released after the test" bash -c 'grep -n "test-without-building\|simpool release" "$0" | tail -1 | grep -q "simpool release"' "$STUB_LOG"
     expect pool_run "kept the Mac awake for its own lifetime" called "caffeinate -dims -w [0-9]"
+    expect pool_run "forwarded the zero boundary line" grep -q -x "  gallery: boundaries settings=0 library=0 network=0" "$T/out.log"
+    expect pool_run "no fixed network echo" bash -c '! grep -q "network: none" "$0"' "$T/out.log"
     no_simctl_lifecycle pool_run
 }
 
@@ -904,6 +908,7 @@ if [ "${STUB_MAC_FILES:-}" != none ]; then
     echo "mac-gallery-file manifest.json $(echo '[{"name":"alpha","group":"G","slug":"alpha","size":"6x6","points":[6,6],"scale":2,"platform":"mac"},{"name":"beta","group":"G","slug":"beta","size":"6x6","points":[6,6],"scale":2,"platform":"mac"}]' | base64 | tr -d '\n')"
 fi
 echo "gallery: 1 scenario(s)"
+[ -n "${STUB_BOUNDARY-x}" ] && printf '%s\n' "${STUB_BOUNDARY-gallery: boundaries settings=0 library=0 network=0}"
 exit 0
 STUB
     chmod +x "$T/bin/xcodebuild"
@@ -943,7 +948,8 @@ mac_run() {
     expect mac_run "decoded both images and the manifest, imported under previews/mac" grep -q "^previews/mac alpha.dark.png alpha.png manifest.json$" "$T/imported.txt"
     expect mac_run "the page lands in previews/mac/" test -f "$TREE/previews/mac/index.html"
     expect mac_run "no page in previews/" bash -c '! test -e "$0/previews/index.html"' "$TREE"
-    expect mac_run "says nothing leaves the Mac" grep -q "network: none (I5)" "$T/out.log"
+    expect mac_run "forwarded the zero boundary line" grep -q -x "  gallery: boundaries settings=0 library=0 network=0" "$T/out.log"
+    expect mac_run "no fixed network echo" bash -c '! grep -q "network: none" "$0"' "$T/out.log"
     expect mac_run "prints its timings" grep -q "^timings: build+test .* total " "$T/out.log"
     expect mac_run "kept the Mac awake for its own lifetime" called "caffeinate -dims -w [0-9]"
     expect mac_run "no simulator, no pool" not_called "simctl\|simpool"
@@ -1255,12 +1261,100 @@ shutdown_takes_no_lock() {
     expect shutdown_takes_no_lock "did not wait" bash -c '! grep -q "waiting for another" "$0"' "$T/out.log"
 }
 
+# --- the boundary gate: the render test's `gallery: boundaries …` line must be there and exactly zero ---
+
+BOUNDARY_ZERO="gallery: boundaries settings=0 library=0 network=0"
+BOUNDARY_MESSAGE="the boundary line '$BOUNDARY_ZERO' is missing or a counter is not zero"
+
+boundary_refused() {   # $1 = case, $2 = gallery|mac, $3 = exit status, $4 = what the message quotes after the language; the run's state is the caller's
+    local n="$1" which="$2" status="$3" quoted="$4"
+    expect "$n" "exits 1" [ "$status" = 1 ]
+    expect "$n" "says the boundary line is missing or not zero, quoting it" grep -q -F "$BOUNDARY_MESSAGE [en]: $quoted" "$T/out.log"
+    expect "$n" "nothing imported" bash -c '! grep -q -e "--import" "$0" 2> /dev/null' "$T/pg.log"
+    expect "$n" "no CHECK OK" bash -c '! grep -q "CHECK OK" "$0"' "$T/out.log"
+    if [ "$which" = gallery ]; then
+        expect "$n" "released the lease once" bash -c '[ "$(grep -c "simpool release" "$0")" = 1 ]' "$STUB_LOG"
+    fi
+}
+
+missing_boundary() {
+    pool_setup
+    STUB_BOUNDARY= gallery --no-open; local status=$?
+    boundary_refused missing_boundary gallery "$status" "no line"
+}
+missing_boundary_mac() {
+    mac_setup
+    STUB_BOUNDARY= mac --no-open; local status=$?
+    boundary_refused missing_boundary_mac mac "$status" "no line"
+    expect missing_boundary_mac "imported nothing" test ! -e "$T/imported.txt"
+}
+
+nonzero_boundary() {
+    local line
+    for line in "gallery: boundaries settings=2 library=0 network=0" "gallery: boundaries settings=0 library=1 network=0" "gallery: boundaries settings=0 library=0 network=1"; do
+        pool_setup
+        STUB_BOUNDARY="$line" gallery --no-open; local status=$?
+        boundary_refused "nonzero_boundary[$line]" gallery "$status" "$line"
+    done
+}
+nonzero_boundary_mac() {
+    local line
+    for line in "gallery: boundaries settings=2 library=0 network=0" "gallery: boundaries settings=0 library=1 network=0" "gallery: boundaries settings=0 library=0 network=1"; do
+        mac_setup
+        STUB_BOUNDARY="$line" mac --no-open; local status=$?
+        boundary_refused "nonzero_boundary_mac[$line]" mac "$status" "$line"
+        expect "nonzero_boundary_mac[$line]" "imported nothing" test ! -e "$T/imported.txt"
+    done
+}
+
+malformed_boundary() {
+    local line
+    for line in "gallery: boundaries settings=0 library=0" "gallery: boundaries settings=00 library=0 network=0" "$BOUNDARY_ZERO and more" "gallery: boundaries"; do
+        pool_setup
+        STUB_BOUNDARY="$line" gallery --no-open; local status=$?
+        boundary_refused "malformed_boundary[$line]" gallery "$status" "$line"
+    done
+    mac_setup
+    STUB_BOUNDARY="gallery: boundaries settings=00 library=0 network=0" mac --no-open; local status=$?
+    boundary_refused "malformed_boundary[mac]" mac "$status" "gallery: boundaries settings=00 library=0 network=0"
+}
+
+mixed_boundary() {   # a zero line and a non-zero one in one log: the non-zero one decides
+    local mixed="$BOUNDARY_ZERO"$'\n'"gallery: boundaries settings=0 library=0 network=3"
+    pool_setup
+    STUB_BOUNDARY="$mixed" gallery --no-open; local status=$?
+    boundary_refused mixed_boundary gallery "$status" "gallery: boundaries settings=0 library=0 network=3"
+    mac_setup
+    STUB_BOUNDARY="$mixed" mac --no-open; status=$?
+    boundary_refused mixed_boundary_mac mac "$status" "gallery: boundaries settings=0 library=0 network=3"
+}
+
+language_boundary() {   # the line is missing in the French run only: English is imported, French is not
+    pool_setup
+    # A stub xcodebuild that drops the line when the run is the French one
+    cat > "$T/bin/xcodebuild.real" < "$T/bin/xcodebuild"
+    cat > "$T/bin/xcodebuild" <<'STUB'
+#!/bin/bash
+case " $* " in *" -testLanguage fr "*) export STUB_BOUNDARY= ;; esac
+exec "$(dirname "$0")/xcodebuild.real" "$@"
+STUB
+    chmod +x "$T/bin/xcodebuild" "$T/bin/xcodebuild.real"
+    gallery --lang en,fr --only x --no-open; local status=$?
+    expect language_boundary "exits 1" [ "$status" = 1 ]
+    expect language_boundary "names the French run" grep -q -F "$BOUNDARY_MESSAGE [fr]: no line" "$T/out.log"
+    expect language_boundary "English was imported" grep -q -- "--import [^ ]* --partial$" "$T/pg.log"
+    expect language_boundary "French was not" bash -c '! grep -q -e "--lang fr" "$0" 2> /dev/null' "$T/pg.log"
+    expect language_boundary "no check ran" bash -c '! grep -q -e "--check" "$0" 2> /dev/null' "$T/pg.log"
+    expect language_boundary "released the lease once" bash -c '[ "$(grep -c "simpool release" "$0")" = 1 ]' "$STUB_LOG"
+}
+
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
 pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
-lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock"
+lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock
+missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary language_boundary"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi
     rm -rf "$T"

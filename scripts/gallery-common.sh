@@ -65,3 +65,22 @@ except BlockingIOError:
   # The holder, for a waiting run's message (a separate open: truncating it does not touch the lock)
   printf 'pid %s · %s · since %s\n' "$$" "$PWD" "$(date '+%Y-%m-%d %H:%M:%S')" > "$lock"
 }
+
+# require_boundary_line <log> <label>: the render test measures what a run touched outside its own scratch stores (the
+# app's saved settings, its Documents folder, requests on the shared URL session) and prints one line for it. The run is
+# good only when the log holds at least one such line and every one is exactly the zero line: an absent line (an older
+# test, a crash before the end), a malformed one or a non-zero counter returns 1 with the message on stderr, and the
+# caller fails the run before anything is imported. The line itself reaches the output through the caller's `^gallery: `
+# forwarding.
+require_boundary_line() {
+  local log="$1" label="$2" zero='gallery: boundaries settings=0 library=0 network=0' lines bad
+  lines="$(grep '^gallery: boundaries' "$log" 2> /dev/null || true)"
+  if [[ -n $lines ]]; then
+    bad="$(printf '%s\n' "$lines" | grep -v -x -F "$zero" | head -n 1 || true)"
+    [[ -z $bad ]] && return 0
+  else
+    bad="no line"
+  fi
+  echo "the boundary line '$zero' is missing or a counter is not zero [$label]: $bad" >&2
+  return 1
+}

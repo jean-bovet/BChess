@@ -74,6 +74,7 @@ for lang in "${LANG_LIST[@]}"; do
   grep -E '^gallery: |error:|Test run with' "$LOG" | sed 's/^/  /' || true
   [[ $STATUS == 0 ]] || fail "the snapshot test ($lang)"
   grep -q '^gallery: [0-9]* scenario' "$LOG" || fail "the snapshot test (no scenario was rendered, $lang)"
+  require_boundary_line "$LOG" "$lang" || fail "the boundary line ($lang)"
 
   PNG="$WORK/png-$lang"
   mkdir -p "$PNG"
@@ -93,6 +94,5 @@ for lang in "${LANG_LIST[@]}"; do
 done
 if [[ $CHECK_ENGLISH == 1 ]]; then PREVIEW_GALLERY_OUT="$OUT" python3 scripts/preview-gallery.py --check; fi
 rm -f "$LOG"
-echo "network: none (I5)"
 echo "timings: build+test $(elapsed "$T0" "$T_TEST"), total $(elapsed "$T0" "$(now)")"
 if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html" 9>&-; fi
