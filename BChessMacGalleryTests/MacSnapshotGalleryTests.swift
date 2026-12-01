@@ -15,6 +15,10 @@ extension MacGallerySuites {
               .enabled(if: ProcessInfo.processInfo.environment["BCHESS_MAC_SNAPSHOT"] != nil,
                        "set BCHESS_MAC_SNAPSHOT (TEST_RUNNER_BCHESS_MAC_SNAPSHOT on the xcodebuild command line) to render the Mac gallery"))
         func renderEveryMacScenarioInLightAndDark() async throws {
+            // Before the host's windows are closed: the window never starts later than the test
+            let boundaries = GalleryBoundaries()
+            defer { boundaries.cancel() }
+
             let slugs = MacGalleryScenarios.all.map(\.slug)
             #expect(Set(slugs).count == slugs.count, "two scenarios share a slug")
 
@@ -40,6 +44,10 @@ extension MacGallerySuites {
 
             Self.emit(try Self.manifestData(rendered: frames), as: "manifest.json")
             print("gallery: \(rendered) scenario(s)")
+
+            let counters = boundaries.end()
+            print(counters.line)
+            #expect(counters == .zero, "the render crossed a boundary: \(counters.line)")
         }
 
         /// The manifest always lists every scenario, so a partial run still knows the whole gallery. `rendered` holds the

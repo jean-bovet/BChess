@@ -27,6 +27,10 @@ extension GallerySuites {
             let directory = URL(fileURLWithPath: try #require(Self.snapshotDirectory))
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
+            // The window is this test, first line to last (the simulator app's preferences and Documents folder)
+            let boundaries = GalleryBoundaries()
+            defer { boundaries.cancel() }
+
             if Self.duoPass {
                 // Before the first capture: nothing is labelled "outer display" on a simulator that is not
                 let problem = try Self.duoPassProblem()
@@ -66,6 +70,10 @@ extension GallerySuites {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(manifest).write(to: directory.appendingPathComponent("manifest.json"))
             print("gallery: \(rendered) scenario(s)")
+
+            let counters = boundaries.end()
+            print(counters.line)
+            #expect(counters == .zero, "the render crossed a boundary: \(counters.line)")
         }
 
         /// One entry per scenario, skipped ones included: the window in points and the scale it is (or would be) captured at,
