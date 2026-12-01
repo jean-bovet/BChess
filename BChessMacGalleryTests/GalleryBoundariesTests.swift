@@ -148,6 +148,24 @@ extension MacGallerySuites {
             #expect(!boundaries.isRegistered)
         }
 
+        @Test("a library folder behind a parent that cannot be searched fails the measurement")
+        func inaccessibleParentThrows() throws {
+            let scratch = try Scratch()
+            let parent = scratch.folder.appendingPathComponent("locked", isDirectory: true)
+            let library = parent.appendingPathComponent("library", isDirectory: true)
+            try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: parent.path)
+            defer {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: parent.path)
+                scratch.remove()
+            }
+            // The precondition: this process really is kept out (not root, chmod effective)
+            try #require(!FileManager.default.isReadableFile(atPath: parent.path))
+            #expect(throws: CocoaError.self) {
+                _ = try GalleryBoundaries(defaults: scratch.defaults, library: library)
+            }
+        }
+
         @Test("a library folder that does not exist is empty")
         func missingLibraryIsEmpty() throws {
             let scratch = try Scratch()

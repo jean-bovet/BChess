@@ -119,8 +119,14 @@ final class GalleryBoundaries {
     }
 
     private static func entries(in folder: URL) throws -> [String: Entry] {
-        guard FileManager.default.fileExists(atPath: folder.path) else { return [:] }
-        let urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        // Listed directly: only "no such file" is an empty library. `fileExists` also says no when a permission
+        // keeps it from looking, which would hide an unmeasured boundary.
+        let urls: [URL]
+        do {
+            urls = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return [:]
+        }
         var found: [String: Entry] = [:]
         for url in urls {
             // The file manager, not cached URL resource values: a rewritten file must read as rewritten.
