@@ -171,8 +171,9 @@ the iOS lines in one shell, so the trap gives the simulator back also on failure
 
 ```bash
 dd=$(mktemp -d)
-caffeinate -is buildlock --folder "$dd/dd-mac" -- xcodebuild build-for-testing -scheme "BChess (macOS)" -destination 'platform=macOS' -derivedDataPath "$dd/dd-mac"
-caffeinate -is buildlock --folder ~/Library/Containers/ch.arizona-software.BChess --no-slot -- buildlock --folder "$dd/dd-mac" --no-slot -- xcodebuild test-without-building -scheme "BChess (macOS)" -destination 'platform=macOS' -derivedDataPath "$dd/dd-mac"
+caffeinate -is buildlock --folder "$dd/dd-mac" -- xcodebuild build-for-testing -scheme "BChess (macOS)" -destination 'platform=macOS' -derivedDataPath "$dd/dd-mac" -enableCodeCoverage YES
+rm -rf .build/coverage && mkdir -p .build/coverage   # the coverage gate reads the Mac test run's result bundle
+caffeinate -is buildlock --folder ~/Library/Containers/ch.arizona-software.BChess --no-slot -- buildlock --folder "$dd/dd-mac" --no-slot -- xcodebuild test-without-building -scheme "BChess (macOS)" -destination 'platform=macOS' -derivedDataPath "$dd/dd-mac" -enableCodeCoverage YES -resultBundlePath "$PWD/.build/coverage/tests.xcresult"
 caffeinate -is buildlock --folder "$dd/dd-uci" -- xcodebuild -scheme BChessUCI -destination 'platform=macOS' -derivedDataPath "$dd/dd-uci" build
 caffeinate -is buildlock --folder "$dd/dd-ios" -- xcodebuild build-for-testing -scheme "BChess (iOS)" -destination 'generic/platform=iOS Simulator' -derivedDataPath "$dd/dd-ios"
 udid=$(simpool acquire --spec iphone --pid $$); trap 'simpool release "$udid" --app ch.arizona-software.BChess' EXIT
@@ -190,13 +191,41 @@ scripts/snapshot-gallery.sh --device duo --no-open
 scripts/snapshot-mac.sh --no-open
 ```
 
-Each must end with its `CHECK OK [en]: …` line; the gallery pages are not shown unless Jean asks. BChess has no
-coverage command.
+Each must end with its `CHECK OK [en]: …` line; the gallery pages are not shown unless Jean asks.
 
 This is the only full run: `/develop` lands plans on the quick tier plus the touched UI tests. On a red run, rerun
 only the failing line or test (`-only-testing:<Target>/<Class>[/<test>]`, or the gallery script with `--only`);
 bisect across the plans landed since the last TestFlight build (their squash commits) only when the cause is not
 obvious. The fix goes through `/develop`, then this gate reruns.
+
+**Coverage gate.** Part of the full run: a logic line no test runs is a result nobody checked.
+`scripts/coverage.sh` (no arguments; exit 0 green, anything else is a red gate) measures line
+coverage of the repo's logic — the app target's logic folders; never views or app glue — and hands the export to
+`coverage-gate check` (on PATH) with `scripts/coverage-thresholds.json`: a minimum per group of
+files, and exclusions that each carry a written reason. Every source file under the measured folders
+is in one group or excluded, so a new file cannot slip past.
+
+- The app target is not tested a second time: the full run's own test command has code coverage
+  on (`-enableCodeCoverage YES`) and the script reads that run's `.xcresult`. It fails when the
+  result bundle is missing or older than the tree it should cover.
+- Below a minimum: stop, like any red stage. The fix is a test, through `/develop`. Never lower a
+  minimum, add an exclusion or move a file out of the measured folders to get a green run: those
+  are Jean's decisions. A minimum starts at what the repo measured when the gate was added, rounded
+  down to a whole percent, and only goes up.
+- When a group measures a whole percent or more above its minimum, say so in the report (§10), so
+  Jean can raise it; do not raise it in the release commit.
+
+```bash
+scripts/coverage.sh
+```
+
+It reads `.build/coverage/tests.xcresult`, which the Mac test line above writes (`BChessTests`: the GoogleTest
+engine cases and the Swift tests), and measures the engine, the bridge, the model and the UCI code, with the
+minimums of 2026-12-02 in `scripts/coverage-thresholds.json`: `Shared/Engine` 95%, `Shared/Engine/Engine` 89%,
+`Shared/Engine/Helpers` 95%, `Shared/Bridge` 88%, `Shared/Model` 90%, `BChess/UCI` 96%. It counts `.cpp`, `.mm`
+and `.swift` files: Xcode's coverage report has no record for headers, so the code that lives in `.hpp` files (the
+search in `Shared/Engine/Algorithm`) is not measured. `Shared/Views` is not measured.
+`scripts/coverage.sh --measure` prints today's numbers per folder without checking.
 
 Stop on failure. Never gate on an Xcode Cloud run here (see "How a build reaches TestFlight").
 
@@ -284,7 +313,8 @@ The skill is **done once `testflight` is pushed**. Do not wait for Xcode Cloud: 
 background watcher, no "still running" check-ins. Report right away:
 
 - the release commit's sha, the range that went out, the version;
-- the §5 test gate's result on that tree: each part's summary line (tests run, warnings);
+- the §5 test gate's result on that tree: each part's summary line (tests run, warnings), and the
+  coverage gate's line per group (measured, minimum), naming any group a whole percent above its minimum;
 - that pushing `testflight` started the archive, and where to follow it: App Store Connect ▸ the
   app ▸ Xcode Cloud ▸ Builds shows the run and its build number (never predict it); the
   TestFlight group gets the build when processing ends, with the notes as "What to Test";
