@@ -237,7 +237,8 @@ One entry in the scenario list, and nothing in the app:
 - **Hermetic data.** A fresh in-memory store per scenario. The network is a stub that answers from committed
   fixtures (real API responses, their times shifted to now so screens look live) or fails with a given error,
   and counts its calls; the test prints the count (see the boundary line below). No scenario reaches a real API (quotas, rate limits,
-  changing data). A fixed location and clock-relative data instead of real ones.
+  changing data): a request that slips past the stub to the app's real session is refused by the test and
+  counted, so a leak fails the run instead of going out. A fixed location and clock-relative data instead of real ones.
 - **Shared singletons.** If a view is wired to a shared instance (a `.shared` actor or store), its scenario
   uses that instance through the same stub, resets it first, and is flagged so it renders **after** the
   others: its background work then cannot change another scenario's view through shared notifiers.
@@ -318,9 +319,10 @@ One entry in the scenario list, and nothing in the app:
      build, test, total). It keeps the Mac awake for the run (`caffeinate -dims -w $$`, released when the script
      exits). `caffeinate` does not forward signals to a
      command it runs: use `-w $$`, or re-exec the script under it and test the signal path.
-   - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`); the
-     script fails the run when the line is missing or a counter is not zero, so the report's network count is a
-     gate, not a note (BChess: "Run" above).
+   - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`);
+     `network` counts the requests that reached the app's real session past the stub. The script
+     fails the run, **before anything is imported**, when the line is missing or a counter is not zero, so the
+     report's network-call count is a gate, not a note (BChess: "Run" above).
    - **Lifecycle tests**: `scripts/test_snapshot_gallery.sh` runs the script against stubs of `simpool`,
      `buildlock`, `xcodebuild` and `xcrun`, with PATH limited to the stubs and the system directories (no real
      pool, build slot or simulator), and proves the lease is released on success, on a failed acquire, build,

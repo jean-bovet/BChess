@@ -177,10 +177,10 @@ Ask with `AskUserQuestion`, in one call (skip what Jean already answered):
 1. **Tested** — is the TestFlight build `<version> (<build>)`, commit `<candidate>`, good to
    publish? Anything but yes: stop.
 
-2. **Screenshots** — §2b proved an iPhone 6.9" (or 6.7"), an iPad 13" and a Mac set exist; did the
-   UI change enough to retake any of them (`/preview-gallery` shows the iPhone screens;
-   `/app-store-screenshots` renders the iPhone set from its captures)? And the two
-   iPhone Duo sets of §2b: make them now, or ship without the badge?
+2. **Screenshots** — §2b proved an iPhone 6.9" (or 6.7"), an iPad 13" and a Mac set exist, and
+   listed the two iPhone Duo sets; did the UI change enough to retake any of them
+   (`/preview-gallery` shows the iPhone screens; `/app-store-screenshots` renders every set from
+   its captures)? A Duo set `check` does not list is not a question: §6 renders and uploads it.
 3. **Description** — does a new feature, or a change on one platform, belong in it?
 4. **Privacy policy** — does the range change what the app stores or sends, so the privacy policy
    page and the App Privacy label must change?
@@ -208,7 +208,7 @@ subtitle, at most 30 characters each) updates the English text and its translati
 changes what a description promises, shows them with the notes, stages them with the notes commit (§5)
 and pushes them with `app-store metadata` in §6 — only when `AppStore/` changed, or `check` reports a
 locale missing something. Refuse any page file that still contains `TODO`. BChess's `AppStore/` holds the page
-in the Swiss four, in store order en-US, fr-FR, de-DE, it, ar-SA, he: `app-info.txt` (`locale|name|subtitle`, the name `BChess`
+in six locales (the Swiss four, then Arabic and Hebrew), in store order en-US, fr-FR, de-DE, it, ar-SA, he: `app-info.txt` (`locale|name|subtitle`, the name `BChess`
 everywhere), `keywords.txt` (`locale=k1,k2,…`, at most 100 bytes, checked with `LC_ALL=C awk '{ print length($0) -
 index($0, "=") }'`), `description-ios-<locale>.txt` and `description-mac-<locale>.txt` (the Mac text says document
 windows and the Game menu where the iOS one says the Games list and the More menu), and the five slides files
