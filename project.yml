@@ -197,6 +197,7 @@ targets:
     sources:
       - path: BChessMacGalleryTests
       - path: BChessGalleryTests/GalleryFixtures.swift
+      - path: BChessGalleryTests/GalleryBoundaries.swift
     dependencies:
       - target: "BChess (macOS)"
     settings:

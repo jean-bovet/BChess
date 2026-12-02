@@ -1,4 +1,4 @@
-"""Build and check BChess's screen gallery (planning/APP-5-gallery-scenarios.md).
+r"""Build and check BChess's screen gallery (planning/APP-5-gallery-scenarios.md).
 
 The snapshot test (BChessGalleryTests/SnapshotGalleryTests) writes `<slug>.png`, `<slug>.dark.png` and
 `manifest.json` into a directory; this script imports them into previews/ (gitignored) and builds
@@ -141,7 +141,17 @@ def do_import(source, partial):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
         shutil.copy2(png, os.path.join(OUT, folder))
     shutil.copy2(source_manifest, MANIFEST)
-    print(f'imported {len(pngs)} image(s) into {os.path.relpath(OUT, REPO)}/')
+    suffix = ''
+    if partial:
+        # What the manifest promises against what this pass delivered: the cards rendered now, and the ones kept from
+        # earlier imports (not skipped on this pass, no image in this pass, an image already in the gallery)
+        rendered = {image_stem(os.path.basename(png)) for png in pngs}
+        fresh = {e['slug'] for e in new_manifest if e['slug'] in rendered}
+        kept = sum(1 for e in new_manifest
+                   if e['slug'] not in fresh and not e.get('skipped')
+                   and any(os.path.isfile(os.path.join(OUT, platform_of(e), e['slug'] + tail)) for tail in ('.png', '.dark.png')))
+        suffix = f': {len(fresh)} card(s) rendered, {kept} kept from earlier imports'
+    print(f'imported {len(pngs)} image(s) into {os.path.relpath(OUT, REPO)}/{suffix}')
 
 
 def do_import_language(source, lang):
@@ -351,6 +361,9 @@ def do_check():
             print('  ' + problem)
         sys.exit(1)
     print(f'CHECK OK [en]: {len(manifest)} cards, light and dark complete and correctly lit')
+    for e in manifest:
+        if e.get('skipped'):
+            print(f'{e["slug"]} skipped: {e["skipped"]}')
 
 
 def do_coverage_views():

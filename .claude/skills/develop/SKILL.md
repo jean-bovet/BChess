@@ -108,10 +108,15 @@ request, findings Jean has already seen, and the worktree path, then reads the f
   implements part of this?" — existing types, helpers, seams, tests, and the conventions they
   follow. (On an empty tree, say so and skip.) The plan must cite what it reuses by file and symbol;
   a plan that introduces a second way to do something the code already does is wrong.
-- Collect every genuine uncertainty — anything where two readings of the request lead to materially
-  different designs — and ask Jean in **one** `AskUserQuestion` (up to four questions). Do not ask
-  what the working agreement, the design doc or the code answers; do not dribble questions one at a
-  time.
+- **Decide, then record.** A choice with a sensible default — Apple's HIG, the app's own precedent,
+  the working agreement, the smaller change, and anything technical (a name, where a file lives, a
+  sample size, how far a test goes) — is the planner's: it goes under the plan's "decisions taken"
+  with its reason, and Jean overrides it there. Jean is asked only what leads to materially
+  different work, or what only he knows (what the product should do, what he saw on a device): in
+  **one** `AskUserQuestion` (up to four questions) before the plan is written when the design hangs
+  on the answer, otherwise under "decision left open for Jean", asked once with the go gate
+  (phase 3). Do not ask what the working agreement, the design doc or the code answers; do not
+  dribble questions one at a time.
 
 ## Phase 2 — Write the plan
 
@@ -122,9 +127,10 @@ the line that writes it, the screen line that shows it, and the test or gallery 
 path between them through the production reader — not a parallel test-only path; fixtures carry
 real data shapes — tombstones, empty and removed entries, multi-item records; when a data source is
 replaced, the plan diffs its contents, not just its reader; the UI suites and devices the landing
-gate runs, `gates.md`),
+gate runs, `gates.md`; a by-hand check only with the reason nothing automatic can cover it),
 **invariants** (each one: holds / at risk and how it is held / not applicable), **risks and
-rollout** (the plan risks in Context), **decision left open for Jean**. Large work is split into
+rollout** (the plan risks in Context), **decisions taken** (each choice made on Jean's behalf, one
+line with its reason), **decision left open for Jean**. Large work is split into
 numbered steps, one commit each, listed under a `## Steps` heading as `1. **<title>** — <what>`
 (the status line counts those lines to show plan progress). Add its row to the plans index.
 
@@ -145,16 +151,16 @@ Then apply the Codex policy. When it says stop, the plan **goes ahead on its own
 hold: the last round found no blocker, the plan's "decision left open for Jean" is empty, and it
 touches none of the plan risks in Context. Say so in one line (plan path, revision, rounds run) and
 start phase 4. Otherwise present Jean with the plan, the revision history and the rejected findings,
-and get a **go / adjust / stop** decision (`AskUserQuestion`). `--plan-only` ends here either way.
+and get a **go / adjust / stop** decision (`AskUserQuestion`), the decisions left open in that same
+call. `--plan-only` ends here either way.
 
 ## Phase 4 — A Sonnet implementation subagent
 
 The main context stays clean: it reads plan text, subagent reports and `git diff --stat`, never build
 logs or the diff body. **One implementer per plan step**: spawn it with the plan path, the step number
 and `git log main..HEAD --oneline`, so its context starts from the plan and the commits, not from the
-previous step's build logs; it lives for that step and the fix rounds that concern it, then the next
-step gets a fresh one. A plan of one step keeps one implementer throughout. The parent never
-implements.
+previous step's build logs; it lives for that step, then the next step gets a fresh one, and so does
+a fix round after a review (phase 5). The parent never implements.
 
 Before spawning, when the repo's gates host tests inside the app (an app-hosted test target or a Mac
 gallery), run the repo's running-app check (a repo fact, `gates.md`). If the app is running — Jean's
@@ -179,8 +185,10 @@ phase 5.
 The implementation prompt of [`codex-review.md`](codex-review.md), against `git diff main...HEAD`
 **and the plan**. Do not attach the whole design doc. Same command and the same "did it run" protocol.
 
-Send each accepted finding with `SendMessage` to the implementer of the step it concerns while that
-one is alive; otherwise spawn a fresh implementer with the finding, the plan and the commit. Rejected
+A review outlasts the implementer's five-minute cache, so waking it would write its whole context
+again: spawn a **fresh implementer** for the fix round with the accepted findings, the plan path and
+the commits concerned. `SendMessage` to the one that built the step only when its last call is under
+five minutes old (a question on its report, before the review starts). Rejected
 findings get a one-line rationale in the final report, not silence. After every fix round run the step
 gate (plus the landing gate again when it already ran and the fix touched more than docs). Apply the
 Codex policy.
@@ -191,7 +199,9 @@ The deliverable is a green, reviewed branch in the worktree — the landing gate
 `<dd>`) passed once on the tree handed back (suites, devices, gallery shown or not needed) — plus a
 report: what shipped (commits), plan revisions and review rounds with what each changed, findings
 rejected and why, gates run (the test summary lines, the warnings check, and each conditional gate —
-which ran and which did not), and what is owed (the owed checks in Context). Before the report, push
+which ran and which did not), and what is owed (the owed checks in Context: a check clears on a
+simulator pass when it tests our code; a real-device check is owed only when the operating system's
+own behaviour is the subject and our code depends on it). Before the report, push
 the branch to origin per the global rules. Landing stays Jean's call. **When Jean says land, the feature lands as ONE squashed commit through a pull request**: `main` requires
 pull requests (a GitHub rule), so never push `main`.
 
@@ -216,6 +226,7 @@ pull requests (a GitHub rule), so never push `main`.
 
 - Writing the plan before the Explore pass — the plan reinvents a helper that exists.
 - Asking Jean things the working agreement or design doc answers, or asking five times instead of once.
+- Asking Jean a choice that has a sensible default instead of deciding it under "decisions taken".
 - Letting the reviewer see your reasoning before it forms its own.
 - Attaching the whole design doc to a review prompt — the invariants plus the section in play are enough.
 - Running a second review round because the first found a typo.
@@ -223,8 +234,10 @@ pull requests (a GitHub rule), so never push `main`.
 - Reviewing with the same vendor that planned and implemented before `peer-review` exits 3.
 - Planning inline in the parent — the planning subagent's reads must not stay in the main context.
 - Reading the implementation diff or a build log into the main context.
-- Spawning a fresh implementer for a fix round of the step just built instead of messaging the one
-  that built it — or keeping one implementer alive across every step of a long plan.
+- Waking an implementer after a review with `SendMessage` (its cache is cold: the whole context is
+  written again) — or keeping one implementer alive across every step of a long plan.
+- Two waits in one response, a wait longer than 230 seconds, or a subagent left idle until a run's
+  exit notification.
 - Rewriting a plan file to fold in a finding instead of editing the lines concerned.
 - Restating the working agreement in the implementer prompt.
 - Bumping the version or landing without being asked.
