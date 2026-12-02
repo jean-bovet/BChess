@@ -106,11 +106,8 @@ renders the Mac windows (6 cards, group "Mac") off screen into `previews/mac/`.
 
 Adopted (APP-5): the app has no `#Preview` and no `#if DEBUG` preview code.
 
-Not yet in this repo's scripts (owed; never claim them in a report): no one-run-at-a-time gallery lock (two
-worktrees can render at once: run one gallery at a time by hand); the done line has no skipped part (skipped cards
-are the test's `gallery: skipped <slug>: <why>` lines) and no count of cards kept after a partial import (only
-`imported N image(s)`); the gallery tests print no `gallery: boundaries …` line, and `network: none (I5)` is a fixed
-line, not a counter the run gates on.
+The scripts keep the shared rules (APP-18): one gallery run per repo, a done line that names each skipped card and
+counts a partial import, and a boundary line that the run gates on (all described under "Run" below).
 
 ## Run: `scripts/snapshot-gallery.sh`
 
@@ -123,19 +120,48 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
 ```
 
 - **Done = `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`**, then each skipped card as
-  `<slug> skipped: <why>`, and after a partial import how many cards it rendered and how many were kept from earlier
-  imports (BChess's script prints only the `CHECK OK` line and `imported N image(s)`: see the status above). Then
-  read the new or changed PNGs in both appearances (see Report). `simpool status` shows nothing leased by the run.
+  `<slug> skipped: <why>` (`--check` prints them), and a partial import (`--only`) ends its `imported N image(s) into
+  previews/` line with `: <r> card(s) rendered, <k> kept from earlier imports`. Then read the new or changed PNGs in
+  both appearances (see Report). `simpool status` shows nothing leased by the run.
+- **Boundary line**, gated: the render test prints `gallery: boundaries settings=<n> library=<n> network=<n>` (the
+  script forwards it with the other `gallery: ` lines) and a run is good only when its log holds exactly one such
+  line and it is exactly `gallery: boundaries settings=0 library=0 network=0`. `require_boundary_line`
+  (`scripts/gallery-common.sh`) reads the log of that language's snapshot run alone (truncated for every run, one test
+  selected; only the two snapshot tests print the line) before the import: no line, a malformed line or a non-zero
+  counter exits 1 with
+  `the boundary line 'gallery: boundaries settings=0 library=0 network=0' is missing or a counter is not zero [<lang>]: <the line | no line>`;
+  two or more lines, even two zero ones, exit 1 with
+  `the boundary line '…' must appear exactly once, found <n> lines [<lang>]: <the lines, joined by " | ">`;
+  the log is kept and nothing is imported. If the app's Documents folder cannot be read, the snapshot test itself
+  fails (it never counts as zero). What each counter measures (`BChessGalleryTests/GalleryBoundaries.swift`),
+  from the start of the render test to its end, on the iPhone, iPad and Duo pass and on the Mac pass alike:
+  `settings` = how many of the app's saved keys (`GalleryBoundaries.savedKeys`) hold another value in the real
+  `UserDefaults.standard` (the simulator app's, or the sandboxed Mac app's in its container); `library` = how many
+  top-level entries of the app's real Documents folder were added, removed or modified (always 0 on the Mac, which
+  is document-based and saves nothing there); `network` = the `http`/`https` requests on `URLSession.shared` the
+  boundary refused. Zeros prove the render changed none of those keys, no Documents entry and sent no request on the
+  shared session; they do **not** cover the host app's launch (it runs before any test and deliberately clears
+  `showEngine` and the New Game keys on iOS), a session with its own configuration, a saved key not in `savedKeys`
+  (add a line there when the app gains one), a write that puts the same value back, or a write after the test. A
+  non-zero counter is reported with its line, never fixed by dropping a key or a counter.
 - **A fresh checkout needs one full run first**: `--check` covers every scenario, so an `--only` run fails until a
   full gallery exists.
-- **One gallery run at a time per repo**: a script that can be run from several worktrees takes a lock in the
-  shared git directory, so two of them never render at once. It takes the lock **before** leasing a
-  simulator (no lease is held while it waits), waits a bounded time (10 min, say), then exits 75 naming the holder,
-  and releases it **last**, after the lease and any simulator settings it changed are restored. A small holder
-  process owns the lock and the script runs under it: a bare `lockf` dies with the script's process group and
-  lets go before the cleanup is over, while a holder keeps the lock until the cleanup ends and frees it within a
-  second when the script is killed outright.
-  None of it is in BChess's scripts yet (no gallery lock at all: see the status above).
+- **One gallery run at a time per repo**: both scripts (an iPhone, iPad or Duo run and a Mac run exclude each other)
+  take an `flock(2)` lock on `snapshot-gallery.lock` in the shared git directory
+  (`git rev-parse --git-common-dir`, so every worktree meets on it; `BCHESS_SNAPSHOT_LOCK` overrides the path), in
+  `scripts/gallery-common.sh` (`take_gallery_lock`). The lock is taken after the options are validated and **before**
+  the lease, the fallback's simulator and the first build, so no lease is held while a run waits. The holder writes
+  `pid <pid> · <checkout> · since <time>` into the file. A second run prints
+  `snapshot-gallery: waiting for another gallery run (up to <n> s): <holder>` and retries once a second for
+  `BCHESS_SNAPSHOT_LOCK_WAIT` seconds (default 600; not a number: exit 2), then prints
+  `snapshot-gallery: another gallery run still holds the lock after <n> s: <holder>` on stderr and **exits 75**. With
+  `SIMULATOR_UDID` set it never waits (exit 75 at once, "not waiting: the caller holds a simulator"). `--shutdown`
+  takes no lock. The lock belongs to the open descriptor 9, which `xcodebuild` and `buildlock` inherit and `simpool`,
+  `simctl`, `open` and the wait's `sleep` do not: it is released last, when the script **and** every `xcodebuild` it
+  started have ended, so a script killed with `KILL` leaves the lock held while its `xcodebuild` still renders (a
+  waiting run then adds "that run has ended; a build it started still holds the lock: lsof <lock file> names it").
+  Independent clones have their own git directory and so their own lock: give the second one its own
+  `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
   bar on the side); the script asserts that size before labelling the captures. The inner display's poses are
@@ -177,7 +203,14 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   `previews/duo/`, an unknown `--device`, `SIMULATOR_UDID`, `caffeinate`, and the real page script on fake manifests
   (the folder layout, the migration of a flat gallery, both galleries surviving each other's import, a `skipped`
   card, a `documentCanvas` pair, an `imagery` pair, a blank render with and without `drawsNothing`, a forced
-  appearance or locale in the scenario file, a `// gallery: allowed` locale).
+  appearance or locale in the scenario file, a `// gallery: allowed` locale). The gallery lock: a timeout (exit 75
+  with the holder quoted, with the pool, the fallback, `SIMULATOR_UDID` and the Mac script), a wait that ends and
+  runs, the lock held during the build and test and free after, descriptor 9 open in `buildlock`/`xcodebuild` and
+  closed in `simpool`, `xcrun` and `open`, a signal during the wait, an orphaned `xcodebuild` keeping the lock, a
+  lingering child, a bad `BCHESS_SNAPSHOT_LOCK_WAIT`, `--shutdown` taking none. The boundary gate: a missing, a
+  non-zero (each counter), a malformed line, a zero line twice, a zero and a non-zero line, and a line missing in one
+  language only (that language is not imported, English is; a previous language's line never stands in), on both
+  scripts; the stubs print the zero line.
 - DerivedData: `BCHESS_SNAPSHOT_DD`, default `~/Library/Developer/Xcode/DerivedData/BChess-snapshots` (one folder
   for every checkout; a plan passes its own). No SPM packages, so no package flags.
 - Measured (APP-5, 3 scenarios): cold (empty DerivedData, shut-down simulator) boot 39 s, build 61 s, test 59 s,
@@ -286,10 +319,10 @@ One entry in the scenario list, and nothing in the app:
      build, test, total). It keeps the Mac awake for the run (`caffeinate -dims -w $$`, released when the script
      exits). `caffeinate` does not forward signals to a
      command it runs: use `-w $$`, or re-exec the script under it and test the signal path.
-   - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`,
-     `network: …`); `network` counts the requests that reached the app's real session past the stub. The script
+   - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`);
+     `network` counts the requests that reached the app's real session past the stub. The script
      fails the run, **before anything is imported**, when the line is missing or a counter is not zero, so the
-     report's network-call count is a gate, not a note (not yet in BChess's scripts: see the status above).
+     report's network-call count is a gate, not a note (BChess: "Run" above).
    - **Lifecycle tests**: `scripts/test_snapshot_gallery.sh` runs the script against stubs of `simpool`,
      `buildlock`, `xcodebuild` and `xcrun`, with PATH limited to the stubs and the system directories (no real
      pool, build slot or simulator), and proves the lease is released on success, on a failed acquire, build,
@@ -369,8 +402,8 @@ Gotchas: xcodebuild can stay alive after a failed test (stop the process it
 started, never one it did not); a view hard-wired to a shared singleton cannot use a private store (see Shared
 singletons); old fixtures may be in a format the parser no longer reads.
 
-Hermetic by construction: BChess has no network code (I5), so there is no stub and the report states
-"network: none (I5)". Every scenario keeps a human to move or a non-play position and the engine readout off
+Hermetic by construction: BChess has no network code (I5), so there is no stub; the boundary refuses any request on
+the shared session and counts it, and the report quotes the run's `gallery: boundaries …` line. Every scenario keeps a human to move or a non-play position and the engine readout off
 (`@AppStorage("showEngine")` reads its default from the scratch "BChessGallery" suite), so no search starts. The
 test host launches with `-uiTestingFreshLibrary` (the scheme). Every PGN a scenario loads is a `Fixture`
 constant, because `GameSession.init` silently falls back to an empty game on a rejected PGN: a test parses each
@@ -378,7 +411,7 @@ one. The scenario file `--check` reads for a forced appearance or locale is `Gal
 
 ## Report
 
-The card count (per platform), the check line, the timings, the network-call count, and any
+The card count (per platform), the check line, the timings, the `gallery: boundaries …` line, and any
 scenario that failed with its error's first line. Then the one thing this skill exists for: read at least the
 new or changed screens with the Read tool, **in both appearances** and on every platform rendered, compare them
 with the approved spec when there is one, and say what looks wrong (copy, hierarchy, truncation, an empty state
