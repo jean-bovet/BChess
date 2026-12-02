@@ -1,0 +1,18 @@
+{
+  "sources": ["Shared/Engine", "Shared/Bridge", "Shared/Model", "BChess/UCI"],
+  "extensions": [".swift", ".cpp", ".mm"],
+  "groups": {
+    "Engine": { "paths": ["Shared/Engine/*.cpp"], "min": 95 },
+    "EngineEngine": { "paths": ["Shared/Engine/Engine/**/*.cpp"], "min": 89 },
+    "EngineHelpers": { "paths": ["Shared/Engine/Helpers/**/*.cpp"], "min": 95 },
+    "Bridge": { "paths": ["Shared/Bridge/**/*.mm"], "min": 88 },
+    "Model": { "paths": ["Shared/Model/**/*.swift"], "min": 90 },
+    "UCI": { "paths": ["BChess/UCI/**/*.swift"], "min": 96 }
+  },
+  "exclude": [
+    {
+      "path": "Shared/Model/GameResult.swift",
+      "reason": "A struct declaration only, no executable lines, so the coverage report has no record"
+    }
+  ]
+}
