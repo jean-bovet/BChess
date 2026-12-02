@@ -129,10 +129,13 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
 - **A fresh checkout needs one full run first**: `--check` covers every scenario, so an `--only` run fails until a
   full gallery exists.
 - **One gallery run at a time per repo**: a script that can be run from several worktrees takes a lock in the
-  shared git directory (`lockf`, say), so two of them never render at once. It takes the lock **before** leasing a
+  shared git directory, so two of them never render at once. It takes the lock **before** leasing a
   simulator (no lease is held while it waits), waits a bounded time (10 min, say), then exits 75 naming the holder,
-  and releases it **last**, after the lease and any simulator settings it changed are restored (not yet in
-  BChess's scripts).
+  and releases it **last**, after the lease and any simulator settings it changed are restored. A small holder
+  process owns the lock and the script runs under it: a bare `lockf` dies with the script's process group and
+  lets go before the cleanup is over, while a holder keeps the lock until the cleanup ends and frees it within a
+  second when the script is killed outright.
+  None of it is in BChess's scripts yet (no gallery lock at all: see the status above).
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
   bar on the side); the script asserts that size before labelling the captures. The inner display's poses are
@@ -201,7 +204,8 @@ One entry in the scenario list, and nothing in the app:
 - **Hermetic data.** A fresh in-memory store per scenario. The network is a stub that answers from committed
   fixtures (real API responses, their times shifted to now so screens look live) or fails with a given error,
   and counts its calls; the test prints the count (see the boundary line below). No scenario reaches a real API (quotas, rate limits,
-  changing data). A fixed location and clock-relative data instead of real ones.
+  changing data): a request that slips past the stub to the app's real session is refused by the test and
+  counted, so a leak fails the run instead of going out. A fixed location and clock-relative data instead of real ones.
 - **Shared singletons.** If a view is wired to a shared instance (a `.shared` actor or store), its scenario
   uses that instance through the same stub, resets it first, and is flagged so it renders **after** the
   others: its background work then cannot change another scenario's view through shared notifiers.
@@ -283,8 +287,9 @@ One entry in the scenario list, and nothing in the app:
      exits). `caffeinate` does not forward signals to a
      command it runs: use `-w $$`, or re-exec the script under it and test the signal path.
    - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`,
-     `network: …`); the script fails the run when the line is missing or a counter is not zero, so the report's
-     network-call count is a gate, not a note (not yet in BChess's scripts: see the status above).
+     `network: …`); `network` counts the requests that reached the app's real session past the stub. The script
+     fails the run, **before anything is imported**, when the line is missing or a counter is not zero, so the
+     report's network-call count is a gate, not a note (not yet in BChess's scripts: see the status above).
    - **Lifecycle tests**: `scripts/test_snapshot_gallery.sh` runs the script against stubs of `simpool`,
      `buildlock`, `xcodebuild` and `xcrun`, with PATH limited to the stubs and the system directories (no real
      pool, build slot or simulator), and proves the lease is released on success, on a failed acquire, build,

@@ -284,6 +284,7 @@ The skill is **done once `testflight` is pushed**. Do not wait for Xcode Cloud: 
 background watcher, no "still running" check-ins. Report right away:
 
 - the release commit's sha, the range that went out, the version;
+- the §5 test gate's result on that tree: each part's summary line (tests run, warnings);
 - that pushing `testflight` started the archive, and where to follow it: App Store Connect ▸ the
   app ▸ Xcode Cloud ▸ Builds shows the run and its build number (never predict it); the
   TestFlight group gets the build when processing ends, with the notes as "What to Test";

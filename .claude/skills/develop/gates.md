@@ -75,7 +75,9 @@ The **full run** (every test suite on every device, coverage, the full gallery) 
   Swift Testing app tests run through xcodebuild print `Executed 0 tests, with 0 failures`, which means
   nothing: read `Test run with N tests in M suites passed`. Only XCTest bundles print a real
   `Executed N tests`. A gate that refuses to run (Mac UI tests on a locked screen, say) is reported as
-  not run, an owed check, never as green.
+  not run, an owed check, never as green. Mac UI tests on a locked screen: when the repo's script has a
+  virtual-machine option (`--vm`, through `macvm`), run them again with it rather than leaving them owed;
+  the same summary line and exit status count, and exit 3 (`NOT RUN`) is still not run, never green.
 
 ## Red proof
 

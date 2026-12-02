@@ -122,7 +122,7 @@ the line that writes it, the screen line that shows it, and the test or gallery 
 path between them through the production reader — not a parallel test-only path; fixtures carry
 real data shapes — tombstones, empty and removed entries, multi-item records; when a data source is
 replaced, the plan diffs its contents, not just its reader; the UI suites and devices the landing
-gate runs, `gates.md`),
+gate runs, `gates.md`; a by-hand check only with the reason nothing automatic can cover it),
 **invariants** (each one: holds / at risk and how it is held / not applicable), **risks and
 rollout** (the plan risks in Context), **decision left open for Jean**. Large work is split into
 numbered steps, one commit each, listed under a `## Steps` heading as `1. **<title>** — <what>`
@@ -191,7 +191,9 @@ The deliverable is a green, reviewed branch in the worktree — the landing gate
 `<dd>`) passed once on the tree handed back (suites, devices, gallery shown or not needed) — plus a
 report: what shipped (commits), plan revisions and review rounds with what each changed, findings
 rejected and why, gates run (the test summary lines, the warnings check, and each conditional gate —
-which ran and which did not), and what is owed (the owed checks in Context). Before the report, push
+which ran and which did not), and what is owed (the owed checks in Context: a check clears on a
+simulator pass when it tests our code; a real-device check is owed only when the operating system's
+own behaviour is the subject and our code depends on it). Before the report, push
 the branch to origin per the global rules. Landing stays Jean's call. **When Jean says land, the feature lands as ONE squashed commit through a pull request**: `main` requires
 pull requests (a GitHub rule), so never push `main`.
 
