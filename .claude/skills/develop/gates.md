@@ -66,9 +66,11 @@ The **full run** (every test suite on every device, coverage, the full gallery) 
   that re-executes itself has script tests for the re-exec, argument boundaries, the missing tool and
   signals.
 - **Wait in slices** (the global four-minute rule): a build, a test run, the gallery or a Codex round
-  starts in the background with its output in a log, checked every four minutes at most (a `Monitor`
-  until-loop with that timeout, or a background command looked at on that cadence), reading the
-  summary lines only.
+  starts in the background with its output in a log, and the subagent waits for it in calls of 230
+  seconds at most (an until-loop on the log's last line with that timeout), reading the summary lines
+  only. One wait per response, alone: two waits sent together run back to back with no call between
+  them, and the cache is gone. The run's own exit notification is not a wait: after five minutes it
+  arrives on a cold cache, and so does a `Monitor` or a timeout set longer than 230 seconds.
 - **Reading results.** Read the **exit status** and the summary line of every command; an empty grep
   is clean only if the command succeeded. The number of tests run is part of the result: zero is red,
   and a count that shrinks needs an explanation (a conditionally disabled test counts as skipped).
