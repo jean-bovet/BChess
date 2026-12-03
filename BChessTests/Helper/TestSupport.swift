@@ -42,3 +42,7 @@ extension FEngine {
         done.wait()
     }
 }
+
+/// The repository root, found from this file's own location (`BChessTests/Helper/TestSupport.swift`).
+let repoRoot: URL = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

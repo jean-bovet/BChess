@@ -132,8 +132,8 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
 - **Tests first:** a failing Swift Testing test before the change; a regression test proven red
   without its fix, restored with `git checkout -- <file>`. Fixtures: the gallery's PGNs are `Fixture`
   constants in `BChessGalleryTests/GalleryScenarios.swift`; engine tests (GoogleTest cases plus Swift
-  tests) live in `BChessTests/`. `xcodegen generate` committed with any `project.yml` change; never
-  hand-edit `BChess.xcodeproj`. A red proof on the Mac line runs
+  tests) live in `BChessTests/`. After a hand edit of the project: `xcrun xcprojformatter --update BChess.xcodeproj &&
+  xcrun xcodeproj target list -P BChess.xcodeproj`. A red proof on the Mac line runs
   `-only-testing:BChessMacGalleryTests/<Class>`.
 - **Docs-only paths** (a landing-gate rerun is skipped when only these changed): `planning/`,
   `AGENTS.md`, `README.md`, `docs/`, `.claude/skills/`.
@@ -172,7 +172,7 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
 - **Full run:** every test suite, the iOS UI and gallery tests included, and the full gallery (iPhone,
   `--device duo` and `scripts/snapshot-mac.sh`): only `/testflight` runs it.
 - **Warnings gate:** zero compiler warnings in our own sources (`Shared/`, `iOS/`, `macOS/`, `BChess/`,
-  `BChessTests/`, `BChessAppTests/`, `BChessUITests/`, `BChessGalleryTests/`,
+  `BChessTests/`, `BChessUITests/`, `BChessGalleryTests/`,
   `BChessMacGalleryTests/`; vendored `Dependencies/` and `gtest-all.cc` are exempt).
 
   ```

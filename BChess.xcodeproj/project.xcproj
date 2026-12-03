@@ -1,0 +1,471 @@
+{
+  "default-configuration": "Debug",
+  "configurations": [
+    { "name": "Debug", "file": "Signing.xcconfig" },
+    { "name": "Release", "file": "Signing.xcconfig" },
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+      "ar",
+      "de",
+      "fr",
+      "he",
+      "it",
+    ],
+  },
+  "files": [
+    {
+      "kind": "folder",
+      "path": "BChess",
+      "target-membership": [
+        "BChessUCI",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "BChess (iOS)",
+          "inclusions": [
+            "Openings.pgn",
+            "UCI/FENgineInfo+Extension.swift",
+          ],
+        }, {
+          "target": "BChess (macOS)",
+          "inclusions": [
+            "Openings.pgn",
+            "UCI/FENgineInfo+Extension.swift",
+          ],
+        }, {
+          "target": "BChessTests",
+          "inclusions": [
+            "Openings.pgn",
+            "UCI/FENgineInfo+Extension.swift",
+            "UCI/UCI.swift",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "BChessGalleryTests",
+      "target-membership": [
+        "BChessGalleryTests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "BChessMacGalleryTests",
+          "inclusions": [
+            "GalleryBoundaries.swift",
+            "GalleryFixtures.swift",
+          ],
+        },
+      ],
+    },
+    { "kind": "folder", "path": "BChessMacGalleryTests", "target-membership": [ "BChessMacGalleryTests" ] },
+    {
+      "kind": "folder",
+      "path": "BChessTests",
+      "target-membership": [
+        "BChessTests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "BChessTests",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
+    { "kind": "folder", "path": "BChessUITests", "target-membership": [ "BChessUITests" ] },
+    {
+      "kind": "folder",
+      "path": "iOS",
+      "target-membership": [
+        "BChess (iOS)",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "BChess (iOS)",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "macOS",
+      "target-membership": [
+        "BChess (macOS)",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "BChess (macOS)",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Shared",
+      "children": [
+        { "kind": "folder", "path": "Bridge", "target-membership": [ "BChess (iOS)", "BChess (macOS)", "BChessTests", "BChessUCI" ] },
+        { "kind": "folder", "path": "Engine", "target-membership": [ "BChess (iOS)", "BChess (macOS)", "BChessTests", "BChessUCI" ] },
+        { "kind": "folder", "path": "Model", "target-membership": [ "BChess (iOS)", "BChess (macOS)", "BChessTests" ] },
+        { "kind": "folder", "path": "Views", "target-membership": [ "BChess (iOS)", "BChess (macOS)" ] },
+        {
+          "path": "Assets.xcassets",
+          "target-membership": [
+            "BChess (iOS)/resources",
+            "BChess (macOS)/resources",
+          ],
+        }, {
+          "path": "BChessUIApp.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+          ],
+        }, {
+          "path": "ChessDocument.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+          ],
+        }, {
+          "path": "FullMove.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+            "BChessTests/compile-sources",
+          ],
+        }, {
+          "path": "Game.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+            "BChessTests/compile-sources",
+          ],
+        }, {
+          "path": "Localizable.xcstrings",
+          "target-membership": [
+            "BChess (iOS)/resources",
+            "BChess (macOS)/resources",
+          ],
+        }, {
+          "path": "PiecesFactory.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+            "BChessTests/compile-sources",
+          ],
+        }, {
+          "path": "PrivacyInfo.xcprivacy",
+          "target-membership": [
+            "BChess (iOS)/resources",
+            "BChess (macOS)/resources",
+          ],
+        }, {
+          "path": "SettingsView.swift",
+          "target-membership": [
+            "BChess (iOS)/compile-sources",
+            "BChess (macOS)/compile-sources",
+          ],
+        }, {
+          "path": "ThirdPartyNotices.txt",
+          "target-membership": [
+            "BChess (iOS)/resources",
+            "BChess (macOS)/resources",
+            "BChessTests/resources",
+          ],
+        },
+      ],
+    },
+    { "path": "Signing.xcconfig" },
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/BChess.app", "id": "9DC5A344F0A528B0BA355655", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/BChess.app", "id": "9CC0AFB8437EE6BEB286B9A4", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/BChessGalleryTests.xctest", "id": "F7A6EC66758955DFAC1B687C", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/BChessMacGalleryTests.xctest", "id": "0B577EAF48E8C3EB2900E80C", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/BChessTests.xctest", "id": "16194F1626E7FC78881DC886", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/BChessUCI", "id": "0C3AF2DF91FF284FE10C1A44", "type": "compiled.mach-o.executable", "index": false },
+        { "path": "<PRODUCTS>/BChessUITests.xctest", "id": "B62D3039628BC097D49AA710", "type": "wrapper.cfbundle", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "BChess (iOS)",
+      "id": "91D0B727552821ADC37F6F1F",
+      "product": "id:9DC5A344F0A528B0BA355655",
+      "product-type": "application",
+      "legacy-provisioning-style": "automatic",
+      "build-phases": [
+        "compile-sources",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_IDENTITY": "iPhone Developer",
+        "ENABLE_PREVIEWS": "YES",
+        "INFOPLIST_FILE": "iOS/Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChess",
+        "PRODUCT_NAME": "BChess",
+        "SDKROOT": "iphoneos",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChess/BChess-Bridging-Header.h",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+      },
+    }, {
+      "name": "BChess (macOS)",
+      "id": "08FB82B9B37F67BA11C4EB8A",
+      "product": "id:9CC0AFB8437EE6BEB286B9A4",
+      "product-type": "application",
+      "legacy-provisioning-style": "automatic",
+      "build-phases": [
+        "compile-sources",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "macOS/macOS.entitlements",
+        "CODE_SIGN_IDENTITY": "Apple Development",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "DEAD_CODE_STRIPPING": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_PREVIEWS": "YES",
+        "INFOPLIST_FILE": "macOS/Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChess",
+        "PRODUCT_NAME": "BChess",
+        "SDKROOT": "macosx",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChess/BChess-Bridging-Header.h",
+      },
+    }, {
+      "name": "BChessUCI",
+      "id": "178ACF2B5B59047059B2ABB2",
+      "product": "Products/BChessUCI",
+      "product-type": "tool",
+      "legacy-provisioning-style": "automatic",
+      "build-phases": [
+        "compile-sources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_IDENTITY": "-",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "DEAD_CODE_STRIPPING": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChessUCI",
+        "PRODUCT_NAME": "BChessUCI",
+        "SDKROOT": "macosx",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChess/BChess-Bridging-Header.h",
+      },
+    }, {
+      "name": "BChessTests",
+      "id": "0D34FC7106C6F49747B8416E",
+      "product": "Products/BChessTests.xctest",
+      "product-type": "bundle.unit-test",
+      "legacy-provisioning-style": "automatic",
+      "dependencies": [
+        "BChessUCI",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "resources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "CODE_SIGN_IDENTITY": "-",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "DEAD_CODE_STRIPPING": "YES",
+        "GCC_PREPROCESSOR_DEFINITIONS": [
+          "$(inherited)",
+          "BCHESS_TEST_HOOKS=1",
+        ],
+        "HEADER_SEARCH_PATHS": [
+          "$(inherited)",
+          "$(SRCROOT)/Dependencies/gtest/include",
+          "$(SRCROOT)/Dependencies/gtest",
+        ],
+        "INFOPLIST_FILE": "BChessTests/Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@loader_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChessTests",
+        "SDKROOT": "macosx",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChessTests/BChessTests-Bridging-Header.h",
+      },
+    }, {
+      "name": "BChessUITests",
+      "id": "A3F74A0EAA013625F9523E1E",
+      "product": "Products/BChessUITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "legacy-provisioning-style": "automatic",
+      "test-host-target": "BChess (iOS)",
+      "dependencies": [
+        "BChess (iOS)",
+      ],
+      "build-phases": [
+        "compile-sources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@loader_path/Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChessUITests",
+        "SDKROOT": "iphoneos",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TEST_TARGET_NAME": "BChess (iOS)",
+      },
+    }, {
+      "name": "BChessGalleryTests",
+      "id": "A3123C2DF40485F4E7E94FE1",
+      "product": "Products/BChessGalleryTests.xctest",
+      "product-type": "bundle.unit-test",
+      "legacy-provisioning-style": "automatic",
+      "dependencies": [
+        "BChess (iOS)",
+      ],
+      "build-phases": [
+        "compile-sources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@loader_path/Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChessGalleryTests",
+        "SDKROOT": "iphoneos",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChess/BChess-Bridging-Header.h",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/BChess.app/BChess",
+      },
+    }, {
+      "name": "BChessMacGalleryTests",
+      "id": "500C69A6BB302CC6EBB8F8C5",
+      "product": "Products/BChessMacGalleryTests.xctest",
+      "product-type": "bundle.unit-test",
+      "legacy-provisioning-style": "automatic",
+      "dependencies": [
+        "BChess (macOS)",
+      ],
+      "build-phases": [
+        "compile-sources",
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "COMBINE_HIDPI_IMAGES": "YES",
+        "DEAD_CODE_STRIPPING": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@loader_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "ch.arizona-software.BChessMacGalleryTests",
+        "SDKROOT": "macosx",
+        "SWIFT_OBJC_BRIDGING_HEADER": "BChess/BChess-Bridging-Header.h",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/BChess.app/Contents/MacOS/BChess",
+      },
+    },
+  ],
+  "build-settings": {
+    "ALWAYS_SEARCH_USER_PATHS": "NO",
+    "CLANG_ANALYZER_NONNULL": "YES",
+    "CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION": "YES_AGGRESSIVE",
+    "CLANG_CXX_LANGUAGE_STANDARD": "c++20",
+    "CLANG_CXX_LIBRARY": "libc++",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "CLANG_ENABLE_OBJC_WEAK": "YES",
+    "CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING": "YES",
+    "CLANG_WARN_BOOL_CONVERSION": "YES",
+    "CLANG_WARN_COMMA": "YES",
+    "CLANG_WARN_CONSTANT_CONVERSION": "YES",
+    "CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS": "YES",
+    "CLANG_WARN_DIRECT_OBJC_ISA_USAGE": "YES_ERROR",
+    "CLANG_WARN_DOCUMENTATION_COMMENTS": "YES",
+    "CLANG_WARN_EMPTY_BODY": "YES",
+    "CLANG_WARN_ENUM_CONVERSION": "YES",
+    "CLANG_WARN_INFINITE_RECURSION": "YES",
+    "CLANG_WARN_INT_CONVERSION": "YES",
+    "CLANG_WARN_NON_LITERAL_NULL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF": "YES",
+    "CLANG_WARN_OBJC_LITERAL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_ROOT_CLASS": "YES_ERROR",
+    "CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER": "YES",
+    "CLANG_WARN_RANGE_LOOP_ANALYSIS": "YES",
+    "CLANG_WARN_STRICT_PROTOTYPES": "YES",
+    "CLANG_WARN_SUSPICIOUS_MOVE": "YES",
+    "CLANG_WARN_UNGUARDED_AVAILABILITY": "YES_AGGRESSIVE",
+    "CLANG_WARN_UNREACHABLE_CODE": "YES",
+    "CLANG_WARN__DUPLICATE_METHOD_MATCH": "YES",
+    "CODE_SIGN_STYLE": "Automatic",
+    "COPY_PHASE_STRIP": "NO",
+    "CURRENT_PROJECT_VERSION": "110",
+    "DEAD_CODE_STRIPPING": "YES",
+    "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+    "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
+    "ENABLE_STRICT_OBJC_MSGSEND": "YES",
+    "ENABLE_TESTABILITY[config=Debug]": "YES",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "YES",
+    "GCC_C_LANGUAGE_STANDARD": "gnu11",
+    "GCC_DYNAMIC_NO_PIC[config=Debug]": "NO",
+    "GCC_NO_COMMON_BLOCKS": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": [
+      "$(inherited)",
+      "DEBUG=1",
+    ],
+    "GCC_WARN_64_TO_32_BIT_CONVERSION": "YES",
+    "GCC_WARN_ABOUT_RETURN_TYPE": "YES_ERROR",
+    "GCC_WARN_UNDECLARED_SELECTOR": "YES",
+    "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
+    "GCC_WARN_UNUSED_FUNCTION": "YES",
+    "GCC_WARN_UNUSED_VARIABLE": "YES",
+    "GENERATE_INFOPLIST_FILE": "NO",
+    "HEADER_SEARCH_PATHS": [
+      "$(SRCROOT)/Shared/Engine/**",
+      "$(SRCROOT)/Shared/Bridge",
+    ],
+    "IPHONEOS_DEPLOYMENT_TARGET": "18.0",
+    "MACOSX_DEPLOYMENT_TARGET": "15.0",
+    "MARKETING_VERSION": "1.1",
+    "MTL_ENABLE_DEBUG_INFO[config=Debug]": "INCLUDE_SOURCE",
+    "MTL_ENABLE_DEBUG_INFO[config=Release]": "NO",
+    "MTL_FAST_MATH": "YES",
+    "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
+    "PRODUCT_NAME": "$(TARGET_NAME)",
+    "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG",
+    "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_EMIT_LOC_STRINGS": "YES",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Release]": "-O",
+    "SWIFT_VERSION": "6.0",
+  },
+  "last-upgrade": "27.0",
+}

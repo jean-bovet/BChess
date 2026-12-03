@@ -20,9 +20,7 @@ struct LocalizationCatalogTests {
     private typealias Entry = [String: Any]
 
     private func catalog() throws -> [String: Entry] {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Shared/Localizable.xcstrings")
+        let url = repoRoot.appendingPathComponent("Shared/Localizable.xcstrings")
         let data = try Data(contentsOf: url)
         let root = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(root["sourceLanguage"] as? String == "en")

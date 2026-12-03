@@ -22,9 +22,9 @@ BChess is an open-source chess app for iPhone, iPad and Mac. Its engine is writt
 
 ## Building
 
-Requires Xcode 26 or later. The app targets iOS 18 and macOS 15.
+Requires Xcode 27.2 or later. The app targets iOS 18 and macOS 15.
 
-The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen); after changing `project.yml`, run `xcodegen generate` and commit the project with it.
+The Xcode project is `BChess.xcodeproj/project.xcproj`, Xcode's JSON format; there is no generation step.
 
 | Scheme | What it builds | Tests |
 | --- | --- | --- |
