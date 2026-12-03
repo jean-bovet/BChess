@@ -13,7 +13,7 @@ UCI command-line tool. Process: `.claude/skills/develop/`. Plans: `planning/`.
 - `BChessTests/` — engine tests (GoogleTest cases plus Swift tests). `BChessGalleryTests/` — the iOS-hosted gallery:
   the scenarios and the snapshot test. `BChessMacGalleryTests/` — the Mac gallery scenarios and hosted Mac tests.
 - `Dependencies/gtest` is vendored.
-- `project.yml` — XcodeGen spec for `BChess.xcodeproj`.
+- `BChess.xcodeproj/project.xcproj` — the project, in Xcode's JSON format (Xcode 27.2 or later to open or build).
 - Docs: `docs/elo.md` (measuring BChess's Elo, `scripts/elo-match.sh`), `docs/licensing.md` (third-party material).
 
 **Stack.** SwiftUI, Swift 6 language mode, Observation (`@Observable`), Swift Testing for new
@@ -88,7 +88,29 @@ in a `general-purpose` subagent with `model` omitted, implementation and fix rou
 launched with `model: "sonnet"`, and reviews through `peer-review` (Codex, else Cursor; a fresh
 read-only `model: "opus"` subagent when it exits 3). The parent never implements.
 
-**Project.** Never hand-edit `BChess.xcodeproj`: edit `project.yml`, `xcodegen generate`, commit both.
+**Project.** Edit `BChess.xcodeproj/project.xcproj` in Xcode, by hand or with `xcrun xcodeproj`; there is no generator.
+After a hand edit: `xcrun xcprojformatter --update BChess.xcodeproj && xcrun xcodeproj target list -P BChess.xcodeproj`.
+JSON has no comments, so the reasons for the project's shape are here:
+
+- **Synchronized folders.** A file added under `BChess/`, `iOS/`, `macOS/`, `Shared/Engine`, `Shared/Bridge`,
+  `Shared/Model`, `Shared/Views` or a test folder joins its targets with no project edit: a source compiles, anything
+  else ships as a resource (or is silently not copied in a target without a resources phase). So only tracked sources
+  go there, and nothing git-ignored. `git add` a new file before the Mac tests: `XcodeProjectTests`
+  (`everyFileInAFolderIsTracked`, `foldersHoldOnlySourcesAndNamedFiles`) fails on an untracked file or a non-source.
+- **A file at the root of `Shared/`** is added to the project explicitly, with its targets and phase, and to the
+  `explicitFiles` table of `XcodeProjectTests` (`sharedRootFilesAreInTheProject` and `membershipMatchesTheTable` fail
+  until both follow). A wanted membership change edits the project and that table in the same commit.
+- **Signing.** The team never enters the project (public repo): it comes from `Signing.xcconfig`, then the git-ignored
+  `Signing.local.xcconfig`. Xcode's Signing pane writes the team into the project: never commit that (`noSigningTeamOrAbsolutePath`, which also refuses an absolute path).
+- **Engine and bridge** (`Shared/Engine`, `Shared/Bridge`) compile into every target that needs the engine: both apps,
+  `BChessUCI` and `BChessTests`.
+- **`BChessTests`** compiles the app logic (`Shared/Model` and three files of `Shared/`), which uses only Foundation,
+  Observation and the bridge. It depends on `BChessUCI` only so the tool is built beside the bundle for the UCI
+  subprocess test, and sets `BCHESS_TEST_HOOKS=1` (its own target only): the search checkpoint of the engine tests.
+- **The gallery tests** take the app's bridging header: the scenarios build views over bridge types.
+- **`SWIFT_EMIT_LOC_STRINGS`** stays on: `catalog-sync` refuses a catalog target without it.
+- **Scheme test arguments**: `-ApplePersistenceIgnoreState YES` (Mac: no restored windows) and `-uiTestingFreshLibrary`
+  (iOS: empty library, no search). The schemes are committed files Xcode owns.
 
 **Tests.** New logic: a failing Swift Testing test first. Views are exempt from unit tests; **every screen needs
 a scenario** in `BChessGalleryTests/GalleryScenarios.swift`, and the app has no `#Preview` and no preview code.
@@ -116,8 +138,8 @@ key. View literals (`Text("…")`, `Button`, `Label`) are extracted by themselve
 (`Shared/Model/GameText.swift`). Chess notation (SAN, PGN, FEN, move labels, coordinates, the score, the depth) is never
 translated and is shown with `Text(verbatim:)` or as a `%@` argument formatted in code (Western digits).
 `BChessMacGalleryTests/LocalizationTests.swift` resolves the leaves per language in the hosted app. After adding or
-changing strings, run `catalog-sync` (Build and test). `xcodegen generate` after a new language (`knownRegions` follows
-the catalog).
+changing strings, run `catalog-sync` (Build and test). After a new language, add it to
+`localizations.supported` in `project.xcproj` (`knownRegionsMatchTheCatalog` fails until then).
 
 **Right to left.** The board never mirrors (the a-file on the left, rank 1 at the bottom for White, the evaluation bar on its
 left): every board component pins itself with `neverMirrored()`, and `ContentView` pins the whole board. The move strip and
@@ -137,4 +159,3 @@ with the English capture (`magick compare -metric RMSE`, 0), and `LocaleIndepend
 ## Don't touch
 
 - `Dependencies/gtest` is vendored; do not edit.
-- `BChess.xcodeproj` by hand (edit `project.yml`).

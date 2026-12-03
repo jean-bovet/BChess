@@ -83,7 +83,7 @@ Nothing ships from a `/develop` run, and nothing is archived, signed or uploaded
 (through a pull request, since `main` is PR-only) and Xcode Cloud archives both apps for the internal
 testers; `/release` publishes the tested candidate to the App Store, one version per platform. Both only
 when Jean asks. Never by accident: a hand push of `testflight` (only `/testflight` moves it), a push to
-`main`, a version bump (`MARKETING_VERSION` in `project.yml` is `/testflight`'s; `CURRENT_PROJECT_VERSION`
+`main`, a version bump (`MARKETING_VERSION` in `BChess.xcodeproj/project.xcproj` is `/testflight`'s; `CURRENT_PROJECT_VERSION`
 is never bumped, Xcode Cloud numbers the builds), or a `v<version>` tag (`/release` makes it).
 
 ## Phase 0 — Worktree (before anything is written)

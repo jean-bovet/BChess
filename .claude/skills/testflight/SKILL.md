@@ -17,7 +17,7 @@ Facts this skill relies on:
 - A push to `main` runs the build-only workflow (actions Build - iOS, Build - macOS). A push to
   `testflight` runs the TestFlight workflow, which archives both apps (Archive - iOS,
   Archive - macOS) for internal testing. The workflows are configured in App Store Connect.
-- `BChess.xcodeproj` is generated from `project.yml` (XcodeGen) and checked in;
+- the project is `BChess.xcodeproj/project.xcproj`, checked in;
   `ci_scripts/ci_post_clone.sh` writes `Signing.local.xcconfig` from `$CI_TEAM_ID`.
 - Xcode Cloud reads tester notes from `TestFlight/WhatToTest.en-US.txt`.
 - **`main` requires pull requests** (a GitHub rule): this skill never pushes `main`. Its commit goes
@@ -33,7 +33,7 @@ Facts this skill relies on:
 - Xcode Cloud archives and uploads whatever the `testflight` branch points to, and takes the
   "What to Test" text from the notes files as they are at that commit. Nothing is archived,
   exported or uploaded from this Mac.
-- Xcode Cloud numbers the build. `CURRENT_PROJECT_VERSION` in `project.yml` is never bumped, and a
+- Xcode Cloud numbers the build. `CURRENT_PROJECT_VERSION` in the project is never bumped, and a
   build number is never predicted: failed or retried builds consume numbers.
 - **This skill is the only thing that moves `testflight`**, and it only ever fast-forwards it to
   the commit of §7 (`main` plus the notes). A request for a TestFlight build is a request for this
@@ -136,8 +136,8 @@ first runs and resumes included, confirms it on the tree of the commit to ship (
 
 ```bash
 git ls-tree -r --name-only <commit> | grep -i '\.entitlements$'      # exactly macOS/macOS.entitlements
-git grep -h CODE_SIGN_ENTITLEMENTS <commit> -- project.yml BChess.xcodeproj   # only macOS/macOS.entitlements
-git grep -i -E 'icloud|cloudkit|ubiquity' <commit> -- '*.entitlements' project.yml BChess.xcodeproj Signing.xcconfig   # empty
+git grep -h CODE_SIGN_ENTITLEMENTS <commit> -- BChess.xcodeproj   # only macOS/macOS.entitlements
+git grep -i -E 'icloud|cloudkit|ubiquity' <commit> -- '*.entitlements' BChess.xcodeproj Signing.xcconfig   # empty
 ```
 
 Any other entitlements file or entitlements setting, or any hit of the last command: stop and tell
@@ -146,9 +146,9 @@ environment check and the CloudKit environments standard) before a build.
 
 ## 4. Version
 
-The version is `MARKETING_VERSION` in `project.yml` (both `iOS/Info.plist` and `macOS/Info.plist`
-read `$(MARKETING_VERSION)`). A bump edits `project.yml`, then `xcodegen generate`, and commits
-`project.yml` with `BChess.xcodeproj/project.pbxproj`; nothing else changes (not
+The version is `MARKETING_VERSION` in the project (both `iOS/Info.plist` and `macOS/Info.plist`
+read `$(MARKETING_VERSION)`). A bump is `xcrun xcodeproj setting set MARKETING_VERSION <version> -P BChess.xcodeproj`
+(it changes that one line), committed as `BChess.xcodeproj/project.xcproj` alone; nothing else changes (not
 `CURRENT_PROJECT_VERSION`).
 
 Offer "keep <current>" and the next minor (e.g. 1.0 → 1.1), following the tag rule below: 1.0
@@ -267,7 +267,7 @@ straight to the push.
 
 ```bash
 git switch -c testflight-<version>-<yyyymmdd>        # from main; a resume is already on it
-git add TestFlight/WhatToTest.en-US.txt project.yml BChess.xcodeproj/project.pbxproj   # the version files only on a bump
+git add TestFlight/WhatToTest.en-US.txt BChess.xcodeproj/project.xcproj   # the version files only on a bump
 git commit -m "TestFlight <version>: <one-line summary>"
 git push -u origin testflight-<version>-<yyyymmdd>
 gh pr create --base main --title "TestFlight <version>: <one-line summary>" --body "<the commit body>"

@@ -64,10 +64,10 @@ Jean merges it with a merge commit first.
 
 ## 2. The candidate — new, resumed or nothing
 
-The marketing version is `MARKETING_VERSION` in `project.yml` (both Info.plists read it):
+The marketing version is `MARKETING_VERSION` in the project, `BChess.xcodeproj` (both Info.plists read it):
 
 ```bash
-git show <candidate>:project.yml | grep MARKETING_VERSION
+git grep -h MARKETING_VERSION <candidate> -- BChess.xcodeproj
 ```
 
 It must match the App Store version being prepared (`app-store status`) and be above the live version

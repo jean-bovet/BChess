@@ -12,14 +12,14 @@ Deliver a reference-faithful `.icon` document, reusable source inputs and layer 
 ## This repo
 
 - Icon set: `Shared/Assets.xcassets/AppIcon.appiconset`, shared by both apps
-  (`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` on both targets in `project.yml`): one universal iOS
+  (`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` on both targets in `project.xcproj`): one universal iOS
   1024×1024 `AppIcon-iOS-1024.png` (a knight on a chessboard) with its `AppIcon-Dark.png` and
   `AppIcon-Tinted.png` variants, and the Mac sizes `AppIcon-mac-16.png` … `AppIcon-mac-1024.png`
   (from the same artwork; no dark or tinted variant). The Mac App Store needs the 1024 px Mac icon.
 - Targets: `BChess (iOS)` (iPhone and iPad, iOS 18) and `BChess (macOS)` (macOS 15).
 - No layered `.icon` document or manifest yet; integration route: the asset catalog until a reviewed
-  `.icon` replaces it, added to both app targets through `project.yml` (then `xcodegen generate`,
-  committing the project with it). The current Dark and Tinted PNGs came from the earlier
+  `.icon` replaces it, added to both app targets in the project (`project.xcproj`; no
+  regeneration). The current Dark and Tinted PNGs came from the earlier
   Vision-based appearance script (no longer shipped); it used the defaults (Vision lifted the knight;
   the board turned to night).
 

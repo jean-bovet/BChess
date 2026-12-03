@@ -1,4 +1,4 @@
-// Code-signing base for every configuration (wired via configFiles in project.yml).
+// Code-signing base for every configuration (the base configuration of Debug and Release in the project).
 //
 // The Apple Developer team is NOT committed (this repo is public). Locally it comes from the
 // git-ignored Signing.local.xcconfig (copy Signing.local.xcconfig.example); on Xcode Cloud,
