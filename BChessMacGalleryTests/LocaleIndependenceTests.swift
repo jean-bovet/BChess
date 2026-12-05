@@ -31,13 +31,13 @@ struct LocaleIndependenceTests {
         let scripts = GameState(pgn: "*", rotated: true, white: GamePlayer(name: "דני", computer: false, level: 0),
                                 black: .computer(.maximum, thinkingTime: 30))
         #expect(try scripts.data(for: .json) == Data(
-            "{\"black\":{\"computer\":true,\"level\":6,\"name\":\"\"},\"pgn\":\"*\",\"rotated\":true,\"white\":{\"computer\":false,\"level\":0,\"name\":\"דני\"}}".utf8))
+            "{\"black\":{\"computer\":true,\"level\":6,\"name\":\"\"},\"faceToFace\":false,\"pgn\":\"*\",\"rotated\":true,\"white\":{\"computer\":false,\"level\":0,\"name\":\"דני\"}}".utf8))
         let arabic = GameState(pgn: "*", white: GamePlayer(name: "سامي", computer: false, level: 0), black: .computer(.maximum))
         #expect(try arabic.data(for: .bchessGame) == Data(
-            "{\"black\":{\"computer\":true,\"level\":5,\"name\":\"\"},\"pgn\":\"*\",\"rotated\":false,\"white\":{\"computer\":false,\"level\":0,\"name\":\"سامي\"}}".utf8))
+            "{\"black\":{\"computer\":true,\"level\":5,\"name\":\"\"},\"faceToFace\":false,\"pgn\":\"*\",\"rotated\":false,\"white\":{\"computer\":false,\"level\":0,\"name\":\"سامي\"}}".utf8))
         let ann = GameState(pgn: "*", white: GamePlayer(name: "Ann", computer: false, level: 0), black: .computer(.club))
         #expect(try ann.data(for: .bchessGame) == Data(
-            #"{"black":{"computer":true,"level":2,"name":""},"pgn":"*","rotated":false,"white":{"computer":false,"level":0,"name":"Ann"}}"#.utf8))
+            #"{"black":{"computer":true,"level":2,"name":""},"faceToFace":false,"pgn":"*","rotated":false,"white":{"computer":false,"level":0,"name":"Ann"}}"#.utf8))
     }
 
     @Test func chessDataIsStandardEnglishNotation() throws {
