@@ -603,28 +603,28 @@ enum GalleryScenarios {
 
     // Moves
     static let moveStripStart = GalleryScenario(name: "Move strip · Start", group: "Moves") {
-        AnyView(MoveStrip(session: GameSession(), showAll: {})
+        AnyView(MoveStrip(session: GameSession())
             .padding())
     }
     static let moveStripMiddle = GalleryScenario(name: "Move strip · Middle", group: "Moves") {
-        AnyView(MoveStrip(session: GameSession(state: GameState(pgn: Fixture.moveStripMiddle)), showAll: {})
+        AnyView(MoveStrip(session: GameSession(state: GameState(pgn: Fixture.moveStripMiddle)))
             .padding())
     }
     static let moveStripWithVariations = GalleryScenario(name: "Move strip · With variations", group: "Moves") {
-        AnyView(MoveStrip(session: GameSession(state: GameState(pgn: Fixture.moveStripVariations)), showAll: {})
+        AnyView(MoveStrip(session: GameSession(state: GameState(pgn: Fixture.moveStripVariations)))
             .padding())
     }
     /// On Black's castling on move 20 of the long game: the current move whole at the trailing edge, a high move number
     /// on the first token.
     static let moveStripLongGame = GalleryScenario(name: "Move strip · Long game", group: "Moves") {
-        AnyView(MoveStrip(session: longCheckmateSession(atPly: 39), showAll: {})
+        AnyView(MoveStrip(session: longCheckmateSession(atPly: 39))
             .padding())
     }
-    /// The width budget's proof: the longest current-move label (a Black promotion with capture and check, move 10) at the
+    /// The proof that the current move is whole at the narrowest width: the longest current-move label (a Black promotion with capture and check, move 10) at the
     /// largest accessibility size, in the narrowest window the gallery has, with a variation on the page. The strip caps
     /// the size itself (`.accessibility2`), so the move is whole.
     static let moveStripLargestText = GalleryScenario(name: "Move strip · Largest text", group: "Moves", size: .narrow) {
-        AnyView(MoveStrip(session: blackPromotionSession(), showAll: {})
+        AnyView(MoveStrip(session: blackPromotionSession())
             .padding()
             .dynamicTypeSize(.accessibility5))
     }
@@ -646,10 +646,10 @@ enum GalleryScenarios {
 
     // Games list
     static let gamesListFourGames = GalleryScenario(name: "Games list · Four games", group: "Games list", settle: .seconds(1)) {
-        AnyView(GamesList(shell: try gamesShell(), attempt: { _ in }, onNewGame: {}, actionError: .constant(nil)))
+        AnyView(GamesList(shell: try gamesShell(), attempt: { _ in }, actionError: .constant(nil)))
     }
     static let gamesListSmallPhone = GalleryScenario(name: "Games list · Small iPhone", group: "Games list", size: .smallPhone, settle: .seconds(1)) {
-        AnyView(GamesList(shell: try gamesShell(), attempt: { _ in }, onNewGame: {}, actionError: .constant(nil)))
+        AnyView(GamesList(shell: try gamesShell(), attempt: { _ in }, actionError: .constant(nil)))
     }
     static let launchEmptyLibrary = GalleryScenario(name: "Launch · Empty library", group: "Games list", settle: .seconds(1), usesSystemBars: true) {
         try emptyLibraryShell()

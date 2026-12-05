@@ -144,13 +144,9 @@ extension GalleryScenarios {
         /// `10... e1=Q+`, so the strip's variation badge is on the page.
         static let blackPromotion = "[SetUp \"1\"]\n[FEN \"7k/8/8/8/8/8/4p3/R5K1 w - - 0 1\"]\n\n"
             + "1. Ra3 Kg8 2. Rb3 Kh8 3. Rb4 Kg8 4. Rc4 Kh8 5. Rc5 Kg8 6. Rd5 Kh8 7. Rd6 Kg8 8. Rd7 Kh8 9. Rd4 Kg8 10. Rd1 exd1=Q+ (10... e1=Q+) *"
-        /// The same moves without the alternative: no variation badge.
-        static let blackPromotionPlain = "[SetUp \"1\"]\n[FEN \"7k/8/8/8/8/8/4p3/R5K1 w - - 0 1\"]\n\n"
-            + "1. Ra3 Kg8 2. Rb3 Kh8 3. Rb4 Kg8 4. Rc4 Kh8 5. Rc5 Kg8 6. Rd5 Kh8 7. Rd6 Kg8 8. Rd7 Kh8 9. Rd4 Kg8 10. Rd1 exd1=Q+ *"
-
         static let allPGNs = [ruyLopez, empty, openingE4E5, captures, yourMove, checkmate, whiteMates, stalemate,
                               insufficientMaterial, fiftyMoves, declaredBlackWins, arrowsAndCards,
                               moveStripMiddle, moveStripVariations, shortGame, commented, mixedScript, card, worstRow, middlegame,
-                              manyCaptures, longCheckmate, blackPromotion, blackPromotionPlain, blackPromotes]
+                              manyCaptures, longCheckmate, blackPromotion, blackPromotes]
     }
 }

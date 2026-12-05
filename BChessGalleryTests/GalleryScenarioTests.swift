@@ -129,7 +129,6 @@ extension GallerySuites {
             #expect(blackPromotion.game.recentMoves(current: blackPromotion.currentMoveUUID, count: 1) == [
                 .move("10\u{2026}exd1=Q+", uuid: blackPromotion.currentMoveUUID)])
             #expect(blackPromotion.game.variationCount == 1)
-            #expect(GalleryScenarios.blackPromotionSession(pgn: GalleryScenarios.Fixture.blackPromotionPlain).game.variationCount == 0)
 
             let checkmate = GameSession(state: GameState(pgn: GalleryScenarios.Fixture.checkmate, white: .human, black: .human))
             #expect(checkmate.gameEnd == .checkmate)
@@ -382,18 +381,23 @@ extension GallerySuites {
             #expect(abs(endedFrame.height - blankFrame.height) <= 0.5, "\(endedFrame.height) pt with a sentence, \(blankFrame.height) pt blank")
         }
 
-        @Test("the move strip's last candidate leaves out the variation badge, whose width the budget does not count")
-        func moveStripLastCandidateHasNoVariationBadge() async throws {
-            // Too narrow for two moves beside the icon: only the one-move fallback is left
-            let size = CGSize(width: 190, height: 120)
-            func buttonWidth(_ pgn: String) async throws -> CGFloat {
-                let result = try await layout(AnyView(MoveStrip(session: GalleryScenarios.blackPromotionSession(pgn: pgn), showAll: {})
-                    .padding()), size: size, settle: .seconds(1))
-                return try #require(result.frames["moves-button"], "no Moves button in \(result.frames)").width
+        @MainActor private final class StripBox {
+            var shown = false
+        }
+
+        @Test("the layout reports the move strip: on at a phone size, off wide and in a friend game")
+        func layoutReportsTheMoveStrip() async throws {
+            let screen = try SnapshotGalleryTests.screenSize()
+            func reported(_ session: GameSession, size: GallerySize) async throws -> Bool {
+                let box = StripBox()
+                let binding = Binding(get: { box.shown }, set: { box.shown = $0 })
+                _ = try await layout(AnyView(ContentView(session: session, showsMoveStrip: binding)),
+                                     size: size.points(screen: screen), sizeClasses: size.sizeClasses)
+                return box.shown
             }
-            let withVariation = try await buttonWidth(GalleryScenarios.Fixture.blackPromotion)
-            let without = try await buttonWidth(GalleryScenarios.Fixture.blackPromotionPlain)
-            #expect(abs(withVariation - without) <= 0.5, "\(withVariation) pt with a variation, \(without) pt without")
+            #expect(try await reported(GalleryScenarios.manyCapturesSession(), size: .smallPhone), "a phone: no strip reported")
+            #expect(try await !reported(GalleryScenarios.manyCapturesSession(), size: .ipadLandscape), "wide: a strip reported")
+            #expect(try await !reported(GalleryScenarios.manyCapturesSession(faceToFace: true), size: .smallPhone), "two boards: a strip reported")
         }
 
         @Test("the tall layout centres the board block: growing the window by 40 pt moves the board down by 20")
