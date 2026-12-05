@@ -31,29 +31,39 @@ struct GameExport: Transferable {
     }
 }
 
-/// "Export" with a choice of format, for the open game (More menu) and for a row of the games list.
+/// The two ShareLinks of an open game, one per format: the Share submenu of the More menu and the games list's row menu.
+struct ExportLinks: View {
+    let shell: GameShell
+    let file: GameFile
+
+    var body: some View {
+        ShareLink(item: GameExport(shell: shell, file: file, format: .pgn), preview: SharePreview(file.title)) {
+            Label {
+                Text(verbatim: "PGN")
+                Text("For other chess apps")
+            } icon: {
+                Image(systemName: "doc.text")
+            }
+        }
+        ShareLink(item: GameExport(shell: shell, file: file, format: .bchess), preview: SharePreview(file.title)) {
+            Label {
+                Text(verbatim: "BChess")
+                Text("Keeps the players and the board side")
+            } icon: {
+                Image(systemName: "crown")
+            }
+        }
+    }
+}
+
+/// "Export" with a choice of format, for a row of the games list.
 struct ExportMenu: View {
     let shell: GameShell
     let file: GameFile
 
     var body: some View {
         Menu {
-            ShareLink(item: GameExport(shell: shell, file: file, format: .pgn), preview: SharePreview(file.title)) {
-                Label {
-                    Text(verbatim: "PGN")
-                    Text("For other chess apps")
-                } icon: {
-                    Image(systemName: "doc.text")
-                }
-            }
-            ShareLink(item: GameExport(shell: shell, file: file, format: .bchess), preview: SharePreview(file.title)) {
-                Label {
-                    Text(verbatim: "BChess")
-                    Text("Keeps the players and the board side")
-                } icon: {
-                    Image(systemName: "crown")
-                }
-            }
+            ExportLinks(shell: shell, file: file)
         } label: {
             Label("Export", systemImage: "square.and.arrow.up")
         }
@@ -120,14 +130,15 @@ private struct GameView: View {
     @AppStorage("showEngine") private var showEngine = false
     @State private var showGames = false
     @State private var showSettings = false
-    @State private var newGameAfterGames = false
+    @State private var showAllMoves = false
+    @State private var showsMoveStrip = false
     @State private var playersSheet: PlayersSheet?
     @State private var pending: PendingSwitch?
     @State private var actionError: String?
 
     var body: some View {
         NavigationStack {
-            ContentView(session: shell.session, foldRegions: foldRegions, menuItems: {
+            ContentView(session: shell.session, foldRegions: foldRegions, showsMoveStrip: $showsMoveStrip, menuItems: {
                 // The navigation and bottom bars are hidden in a friend game: the bar between the boards carries the menu
                 Button("Games", systemImage: "list.bullet") { showGames = true }
                 moreMenuItems
@@ -210,17 +221,20 @@ private struct GameView: View {
                     }
             }
         }
-        .sheet(isPresented: $showGames, onDismiss: {
-            // A sheet cannot open while another is closing: the New Game button waits for this
-            if newGameAfterGames {
-                newGameAfterGames = false
-                playersSheet = .newGame
+        .sheet(isPresented: $showAllMoves) {
+            NavigationStack {
+                MoveListView(session: shell.session)
+                    .background(Walnut.background)
+                    .navigationTitle("Moves")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showAllMoves = false }
+                        }
+                    }
             }
-        }) {
-            GamesList(shell: shell, attempt: attempt, onNewGame: {
-                newGameAfterGames = true
-                showGames = false
-            }, actionError: $actionError)
+        }
+        .sheet(isPresented: $showGames) {
+            GamesList(shell: shell, attempt: attempt, actionError: $actionError)
         }
         .alert("Couldn't save this game", isPresented: Binding(get: { shell.saveError != nil }, set: { if !$0 { shell.dismissSaveError() } })) {
             Button("Retry") { shell.save() }
@@ -255,23 +269,47 @@ private struct GameView: View {
     }
 
     @ViewBuilder private var moreMenuItems: some View {
-        Button("New Game", systemImage: "plus.circle") { playersSheet = .newGame }
-        Button("Players", systemImage: "person.2") { playersSheet = .players }
-        Button("Flip Board", systemImage: "arrow.triangle.2.circlepath.circle") { shell.session.rotate() }
-        if FaceToFace.canSwitch(shell.session.gameState) {
-            Toggle("Two Boards", systemImage: "rectangle.split.1x2", isOn: Binding(
-                get: { FaceToFace.isOn(shell.session.gameState) },
-                set: { shell.session.setFaceToFace($0) }))
+        Section {
+            Button("New Game", systemImage: "plus.circle") { playersSheet = .newGame }
+            Button("Players", systemImage: "person.2") { playersSheet = .players }
         }
-        ExportMenu(shell: shell, file: shell.current)
-        Button("Settings", systemImage: "gearshape") { showSettings = true }
-        Divider()
-        Button("Copy Position", systemImage: "doc.on.doc") { Pasteboard.set(shell.session.fen) }
-        Button("Copy Game", systemImage: "doc.on.doc") { Pasteboard.set(shell.session.pgnCurrentGame) }
-        Button("Paste Game or Position", systemImage: "arrow.down.circle") {
-            if let text = Pasteboard.string {
-                _ = shell.session.paste(text)
+        Section {
+            if showsMoveStrip {
+                Button { showAllMoves = true } label: {
+                    Label {
+                        Text("All Moves")
+                        let count = shell.session.game.variationCount
+                        if count > 0 {
+                            Text(verbatim: GameText.notation("\u{2442}\(count)"))
+                        }
+                    } icon: {
+                        Image(systemName: "list.bullet")
+                    }
+                }
             }
+            Button("Flip Board", systemImage: "arrow.triangle.2.circlepath.circle") { shell.session.rotate() }
+            if FaceToFace.canSwitch(shell.session.gameState) {
+                Toggle("Two Boards", systemImage: "rectangle.split.1x2", isOn: Binding(
+                    get: { FaceToFace.isOn(shell.session.gameState) },
+                    set: { shell.session.setFaceToFace($0) }))
+            }
+        }
+        Section {
+            Menu("Share", systemImage: "square.and.arrow.up") {
+                Button("Copy Position", systemImage: "doc.on.doc") { Pasteboard.set(shell.session.fen) }
+                Button("Copy Game", systemImage: "doc.on.doc") { Pasteboard.set(shell.session.pgnCurrentGame) }
+                Section("Export") {
+                    ExportLinks(shell: shell, file: shell.current)
+                }
+                Button("Paste Game or Position", systemImage: "arrow.down.circle") {
+                    if let text = Pasteboard.string {
+                        _ = shell.session.paste(text)
+                    }
+                }
+            }
+        }
+        Section {
+            Button("Settings", systemImage: "gearshape") { showSettings = true }
         }
     }
 
@@ -310,7 +348,6 @@ private enum FilePicker {
 struct GamesList: View {
     let shell: GameShell
     let attempt: (PendingSwitch) -> Void
-    let onNewGame: () -> Void
     @Binding var actionError: String?
 
     @Environment(\.dismiss) private var dismiss
@@ -425,26 +462,6 @@ struct GamesList: View {
                 if phase == .active {
                     now = Date()
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    Text("Swipe left on a game to delete it, touch and hold to export it.")
-                        .font(.caption)
-                        .foregroundStyle(Walnut.textSecondary)
-                    Button(action: onNewGame) {
-                        Label("New Game", systemImage: "plus")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .foregroundStyle(Walnut.scoreChipText)
-                            .background(Walnut.scoreChip, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .accessibilityIdentifier("games-new-game")
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
-                .padding(.top, 8)
-                .background(Walnut.background)
             }
             .navigationTitle("Games")
             .navigationBarTitleDisplayMode(.inline)

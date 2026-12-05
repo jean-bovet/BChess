@@ -467,7 +467,7 @@
         }
       }
     },
-    "All moves" : {
+    "All Moves" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -3805,6 +3805,40 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teilen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שיתוף"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مشاركة"
+          }
+        }
+      }
+    },
     "Show Engine" : {
       "localizations" : {
         "fr" : {
@@ -4175,40 +4209,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لاعب قوي"
-          }
-        }
-      }
-    },
-    "Swipe left on a game to delete it, touch and hold to export it." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Balayez une partie vers la gauche pour la supprimer, maintenez le doigt dessus pour l’exporter."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wischen Sie eine Partie nach links, um sie zu löschen, oder halten Sie sie gedrückt, um sie zu exportieren."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scorri una partita verso sinistra per eliminarla, tienila premuta per esportarla."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "החליקו שמאלה על משחק כדי למחוק אותו, לחיצה ארוכה כדי לייצא אותו."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اسحب لعبة إلى اليسار لحذفها، واضغط مطولًا لتصديرها."
           }
         }
       }

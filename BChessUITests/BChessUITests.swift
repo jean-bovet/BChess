@@ -165,6 +165,39 @@ final class BChessUITests: XCTestCase {
         XCTAssertTrue(text.contains("Pradyumna Kannan"), "the notices lack the magicmoves credit")
     }
 
+    /// APP-19: the More menu is grouped, All Moves opens the moves sheet, Share holds the copy, export and paste
+    /// items, and the Games sheet has no New Game button.
+    @MainActor
+    func testMoreMenuGroupsAllMovesAndShare() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingFreshLibrary"]
+        app.launch()
+
+        app.buttons["More"].tap()
+        for name in ["New Game", "Players", "All Moves", "Flip Board", "Share", "Settings"] {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), "More lacks \(name)")
+        }
+
+        app.buttons["All Moves"].tap()
+        let moves = app.navigationBars["Moves"]
+        XCTAssertTrue(moves.waitForExistence(timeout: 10))
+        moves.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: 10))
+        XCTAssertFalse(moves.exists)
+
+        app.buttons["More"].tap()
+        app.buttons["Share"].tap()
+        for name in ["Copy Position", "Copy Game", "PGN", "BChess", "Paste Game or Position"] {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), "Share lacks \(name)")
+        }
+        // Dismiss the menu without choosing an item
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
+
+        app.buttons["Games"].tap()
+        XCTAssertTrue(app.navigationBars["Games"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["games-new-game"].exists)
+    }
+
     // MARK: - Two boards against a friend (APP-15)
 
     /// More > New Game > Friend > Play, on the fresh library.

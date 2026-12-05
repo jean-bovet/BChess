@@ -21,16 +21,20 @@ struct ContentView<MenuItems: View>: View {
     /// asks the display; only the source is replaced, never the layout that reads it.
     let foldRegionsOverride: [FoldRegion]?
 
-    init(session: GameSession, foldRegions: [FoldRegion]? = nil, @ViewBuilder menuItems: () -> MenuItems) {
+    /// Whether the layout on screen has a move strip (iOS: the tall, one-board layout), for the shell's All Moves item.
+    /// Written by the layout, which alone knows; the Mac and the screens without a shell leave the default.
+    private let showsMoveStrip: Binding<Bool>
+
+    init(session: GameSession, foldRegions: [FoldRegion]? = nil, showsMoveStrip: Binding<Bool> = .constant(false),
+         @ViewBuilder menuItems: () -> MenuItems) {
         self.session = session
         self.foldRegionsOverride = foldRegions
+        self.showsMoveStrip = showsMoveStrip
         self.menuItems = menuItems()
     }
 
     @AppStorage("showEngine") private var showEngineSetting = false
     @AppStorage("showEngineStatistics") private var showStatistics = false
-
-    @State private var showAllMoves = false
 
     /// The screen's layout direction: the side-by-side layout pins itself left to right and gives it back to each half.
     @Environment(\.layoutDirection) private var layoutDirection
@@ -232,7 +236,7 @@ struct ContentView<MenuItems: View>: View {
                     .padding(.horizontal, 2)
             }
             engine(wide: false)
-            MoveStrip(session: session) { showAllMoves = true }
+            MoveStrip(session: session)
             Spacer(minLength: 0)
         }
     }
@@ -377,6 +381,15 @@ struct ContentView<MenuItems: View>: View {
     }
     #endif
 
+    /// Whether the layout on screen is the one with a move strip: one board, and tall (`content` draws `tallLayout` then).
+    private var stripIsShown: Bool {
+        #if os(iOS)
+        return !FaceToFace.isOn(session.gameState) && placement?.isWide == false
+        #else
+        return false
+        #endif
+    }
+
     private var content: some View {
         let placement = placement
         return Group {
@@ -440,17 +453,8 @@ struct ContentView<MenuItems: View>: View {
                 withAnimation(.default, completionCriteria: .logicallyComplete, change, completion: completion)
             }
         }
-        .sheet(isPresented: $showAllMoves) {
-            NavigationStack {
-                MoveListView(session: session)
-                    .background(Walnut.background)
-                    .navigationTitle("Moves")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showAllMoves = false }
-                        }
-                    }
-            }
+        .onChange(of: stripIsShown, initial: true) { _, shown in
+            showsMoveStrip.wrappedValue = shown
         }
     }
 }
@@ -496,7 +500,7 @@ private struct FoldGeometry: Equatable {
 
 extension ContentView where MenuItems == EmptyView {
     /// The Mac, and every screen that has no bar menu.
-    init(session: GameSession, foldRegions: [FoldRegion]? = nil) {
-        self.init(session: session, foldRegions: foldRegions) { EmptyView() }
+    init(session: GameSession, foldRegions: [FoldRegion]? = nil, showsMoveStrip: Binding<Bool> = .constant(false)) {
+        self.init(session: session, foldRegions: foldRegions, showsMoveStrip: showsMoveStrip) { EmptyView() }
     }
 }
