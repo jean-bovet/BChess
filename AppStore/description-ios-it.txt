@@ -1,14 +1,15 @@
 BChess è un’app di scacchi gratuita e open source per iPhone, iPad e Mac, con un proprio motore scacchistico. Funziona interamente offline e non raccoglie alcun dato.
 
 GIOCA
-- Tutte le regole degli scacchi, compresi l’arrocco, la presa al varco e la promozione. Scacco matto, stallo, la regola delle cinquanta mosse e la tripla ripetizione concludono la partita.
+- Tutte le regole degli scacchi, compresi l’arrocco, la presa al varco e la promozione. Scacco matto, stallo, materiale insufficiente, la regola delle cinquanta mosse e la tripla ripetizione concludono la partita, e un banner ne mostra il risultato.
 - Gioca contro il computer o contro un amico, oppure guarda il computer giocare contro se stesso.
+- Su iPhone e iPad, sfida un amico faccia a faccia su due scacchiere, una rivolta verso ciascun giocatore.
 - Cinque livelli di forza, da Principiante a Massimo. Sotto il livello Massimo il computer si prende un attimo prima di rispondere, come un giocatore umano.
 - Promuovi un pedone scegliendo il pezzo direttamente sulla scacchiera.
 
 CAPISCI
 - Il pulsante Motore mostra chi sta meglio, la valutazione e la linea migliore, anche quando tocca a te.
-- L’elenco completo delle mosse in notazione standard: a un tocco su iPhone, accanto alla scacchiera su iPad in orizzontale e su Mac.
+- L’elenco completo delle mosse in notazione standard: Tutte le mosse nel menu Altro su iPhone, accanto alla scacchiera su iPad in orizzontale e su Mac.
 - Vai avanti e indietro nella partita.
 
 Open source: tutto il codice sorgente è su GitHub all’indirizzo https://github.com/jean-bovet/BChess
