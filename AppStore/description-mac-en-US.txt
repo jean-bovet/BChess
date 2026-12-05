@@ -1,7 +1,7 @@
 BChess is a free, open-source chess app for iPhone, iPad and Mac with its own chess engine. It plays entirely offline and collects no data.
 
 PLAY
-- All the rules of chess, including castling, en passant and promotion. Checkmate, stalemate, the fifty-move rule and threefold repetition end the game.
+- All the rules of chess, including castling, en passant and promotion. Checkmate, stalemate, insufficient material, the fifty-move rule and threefold repetition end the game, and a banner shows the result.
 - Play against the computer or a friend, or watch the computer play itself.
 - Five computer strengths, from Beginner to Maximum. Below Maximum the computer takes a moment before it replies, like a human player.
 - Promote a pawn by picking the piece over the board.

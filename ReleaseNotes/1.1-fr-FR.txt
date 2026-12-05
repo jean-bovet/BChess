@@ -1,0 +1,6 @@
+BChess 1.1 apporte deux échiquiers pour jouer face à face contre un ami, un résultat clair à la fin de chaque partie et un écran de jeu plus net.
+
+- Jouez contre un ami sur un seul iPhone ou iPad avec deux échiquiers, un tourné vers chaque joueur : l’un au-dessus de l’autre en portrait, côte à côte en paysage. Deux échiquiers, dans le menu Plus, revient à un seul échiquier. (iPhone et iPad)
+- À la fin d’une partie, un bandeau indique le résultat et sa raison, par exemple « Les Blancs gagnent · Échec et mat » ou « Match nul · Pat ». Le matériel insuffisant et la règle des cinquante coups terminent désormais la partie par une nulle.
+- Les pièces prises ont leur propre ligne sous le nom de chaque joueur, et le joueur qui a le trait est indiqué à côté de son nom.
+- Un menu Plus plus simple sur iPhone et iPad : de courts groupes, copier, exporter et coller réunis sous Partager, Nouvelle partie, et la liste complète des coups sous Tous les coups. Les coups sous l’échiquier occupent désormais toute la largeur.

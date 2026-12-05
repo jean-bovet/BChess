@@ -1,0 +1,6 @@
+BChess 1.1 bringt zwei Bretter für Partien gegen einen Freund von Angesicht zu Angesicht, ein klares Ergebnis am Ende jeder Partie und einen aufgeräumteren Spielbildschirm.
+
+- Spielen Sie auf einem einzigen iPhone oder iPad gegen einen Freund, mit zwei Brettern, je eines zu jedem Spieler gedreht: übereinander im Hochformat, nebeneinander im Querformat. „Zwei Bretter“ im Menü „Mehr“ wechselt zurück zu einem Brett. (iPhone und iPad)
+- Am Ende einer Partie zeigt ein Banner das Ergebnis und den Grund, etwa „Weiss gewinnt · Schachmatt“ oder „Remis · Patt“. Ungenügendes Material und die 50-Züge-Regel beenden die Partie jetzt mit einem Remis.
+- Geschlagene Figuren stehen in einer eigenen Zeile unter dem Namen jedes Spielers, und wer am Zug ist, steht neben dem Namen.
+- Ein einfacheres Menü „Mehr“ auf iPhone und iPad: kurze Gruppen, Kopieren, Exportieren und Einfügen gemeinsam unter „Teilen“, „Neue Partie“ und die vollständige Zugliste unter „Alle Züge“. Die Züge unter dem Brett nutzen jetzt die ganze Breite.

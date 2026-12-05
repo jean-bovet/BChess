@@ -1,0 +1,6 @@
+BChess 1.1 brings two boards for playing a friend face to face, a clear result at the end of every game and a tidier game screen.
+
+- Play a friend on one iPhone or iPad with two boards, one facing each player: one above the other in portrait, side by side in landscape. Two Boards in the More menu switches back to a single board. (iPhone and iPad)
+- When a game ends, a banner shows the result and why, such as "White wins · Checkmate" or "Draw · Stalemate". Insufficient material and the fifty-move rule now end the game as a draw.
+- Captured pieces have their own line under each player's name, and whose turn it is shows beside the name.
+- A simpler More menu on iPhone and iPad: short groups, copy, export and paste together under Share, New Game, and the full move list under All Moves. The moves below the board now use the full width.

@@ -1,0 +1,6 @@
+BChess 1.1 porta due scacchiere per sfidare un amico faccia a faccia, un risultato chiaro alla fine di ogni partita e una schermata di gioco più ordinata.
+
+- Gioca contro un amico su un solo iPhone o iPad con due scacchiere, una rivolta verso ciascun giocatore: una sopra l’altra in verticale, affiancate in orizzontale. Due scacchiere, nel menu Altro, torna a una sola scacchiera. (iPhone e iPad)
+- Alla fine di una partita un banner mostra il risultato e il motivo, per esempio «Vince il Bianco · Scacco matto» o «Patta · Stallo». Il materiale insufficiente e la regola delle cinquanta mosse ora concludono la partita in patta.
+- I pezzi catturati hanno una riga propria sotto il nome di ciascun giocatore, e il tratto è indicato accanto al nome.
+- Un menu Altro più semplice su iPhone e iPad: gruppi brevi, copia, esporta e incolla riuniti sotto Condividi, Nuova partita e l’elenco completo delle mosse sotto Tutte le mosse. Le mosse sotto la scacchiera ora occupano tutta la larghezza.
