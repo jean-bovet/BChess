@@ -291,6 +291,18 @@ extension GallerySuites {
             return (frame, card)
         }
 
+        /// The tall layout's board frame (searched in the pixels) and the move strip's layout frame (`probeFrame`), from one
+        /// render. The strip is the block that stands below the board; its frame is exact and has no colour of its own to find.
+        private func tallBoxes(_ view: AnyView, size: CGSize, style: UIUserInterfaceStyle,
+                               sizeClasses: (horizontal: UIUserInterfaceSizeClass, vertical: UIUserInterfaceSizeClass) = (.regular, .regular),
+                               settle: Duration = .milliseconds(400)) async throws -> (frame: CGRect, strip: CGRect) {
+            let (image, frames) = try await layout(view, size: size, style: style, settle: settle, sizeClasses: sizeClasses)
+            let frame = try #require(box(Walnut.frame, style, in: image), "no board frame in the capture")
+            let strip = try #require(frames["move-strip"], "\(style.rawValue): no move strip frame in \(frames)")
+            #expect(strip.minY >= frame.maxY, "\(style.rawValue): the strip starts at \(strip.minY), above the board's end \(frame.maxY)")
+            return (frame, strip)
+        }
+
         private func noCaptures(_ session: GameSession) {
             #expect(session.capturedPieces(white: true).isEmpty)
             #expect(session.capturedPieces(white: false).isEmpty)
@@ -326,17 +338,18 @@ extension GallerySuites {
             let hinge = 455.5...495.5
             let size = GallerySize.duoInnerPortrait.points(screen: try SnapshotGalleryTests.screenSize())
             for style in styles {
-                let tabletop = try await scenarioImage(GalleryScenarios.duoPortraitTabletopCard, style: style)
-                let found = try boxes(in: tabletop, style: style, trailing: false)
+                let scenario = GalleryScenarios.duoPortraitTabletopCard
+                let found = try await tallBoxes(AnyView(try scenario.view()), size: scenario.size.points(screen: try SnapshotGalleryTests.screenSize()),
+                                                style: style, sizeClasses: scenario.size.sizeClasses ?? (.regular, .regular), settle: scenario.settle)
                 #expect(found.frame.maxY <= hinge.lowerBound - 12 + 0.5, "\(style.rawValue): the board reaches \(found.frame.maxY)")
-                #expect(found.card.minY >= hinge.upperBound + 12 - 0.5, "\(style.rawValue): the strip starts at \(found.card.minY)")
-                // No card pixel outside the frame box above the fold
+                #expect(found.strip.minY >= hinge.upperBound + 12 - 0.5, "\(style.rawValue): the strip starts at \(found.strip.minY)")
+                // The strip's frame stays out of the board's own rows and of everything above the fold
                 let above = CGRect(x: 0, y: 0, width: size.width, height: found.frame.minY)
                 let between = CGRect(x: 0, y: found.frame.maxY, width: size.width, height: hinge.lowerBound - found.frame.maxY)
                 let left = CGRect(x: 0, y: found.frame.minY, width: found.frame.minX, height: found.frame.height)
                 let right = CGRect(x: found.frame.maxX, y: found.frame.minY, width: size.width - found.frame.maxX, height: found.frame.height)
                 for region in [above, between, left, right] where region.width > 0 && region.height > 0 {
-                    #expect(box(Walnut.card, style, in: tabletop, region: region) == nil, "\(style.rawValue): a card in \(region)")
+                    #expect(!found.strip.intersects(region), "\(style.rawValue): the strip \(found.strip) reaches \(region)")
                 }
 
                 let flat = try await scenarioImage(GalleryScenarios.duoPortraitGame, style: style)
@@ -520,11 +533,10 @@ extension GallerySuites {
             let region = FoldRegion(frame: CGRect(x: 0, y: 439.5, width: 268, height: 40), isActive: true)
             for style in styles {
                 let view = GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: region)
-                let capture = try await image(view, size: CGSize(width: 300, height: 919), style: style)
-                let found = try boxes(in: capture, style: style, trailing: false)
+                let found = try await tallBoxes(view, size: CGSize(width: 300, height: 919), style: style)
                 #expect(found.frame.width <= 268 + 0.5)
                 #expect(found.frame.maxY <= 443.5 + 0.5, "\(style.rawValue): the board reaches \(found.frame.maxY)")
-                #expect(found.card.minY >= 507.5 - 0.5, "\(style.rawValue): the strip starts at \(found.card.minY)")
+                #expect(found.strip.minY >= 507.5 - 0.5, "\(style.rawValue): the strip starts at \(found.strip.minY)")
             }
         }
 
@@ -555,16 +567,14 @@ extension GallerySuites {
             let size = CGSize(width: 669, height: 951)
             for style in styles {
                 let top = FoldRegion(frame: CGRect(x: 0, y: 10, width: 637, height: 40), isActive: true)
-                let capture = try await image(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: top),
-                                              size: size, style: style)
-                let found = try boxes(in: capture, style: style, trailing: false)
+                let found = try await tallBoxes(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: top),
+                                                size: size, style: style)
                 #expect(found.frame.minY >= 16 + 62 - 0.5, "\(style.rawValue): the board starts at \(found.frame.minY)")
 
                 let bottom = FoldRegion(frame: CGRect(x: 0, y: 869, width: 637, height: 40), isActive: true)
-                let other = try await image(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: bottom),
-                                            size: size, style: style)
-                let seen = try boxes(in: other, style: style, trailing: false)
-                #expect(seen.card.maxY <= 16 + 857 + 0.5, "\(style.rawValue): the strip ends at \(seen.card.maxY)")
+                let seen = try await tallBoxes(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: bottom),
+                                               size: size, style: style)
+                #expect(seen.strip.maxY <= 16 + 857 + 0.5, "\(style.rawValue): the strip ends at \(seen.strip.maxY)")
             }
         }
 
@@ -781,17 +791,18 @@ extension GallerySuites {
         func narrowFallbackGoesTallInsideTheUsableArea() async throws {
             let region = FoldRegion(frame: CGRect(x: 140, y: 0, width: 40, height: 288), isActive: true)
             for style in styles {
-                let capture = try await image(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: region),
-                                              size: CGSize(width: 332, height: 320), style: style)
+                let (capture, frames) = try await layout(GalleryScenarios.gameScreen(GalleryScenarios.humanToMoveSession(), fold: region),
+                                                         size: CGSize(width: 332, height: 320), style: style,
+                                                         sizeClasses: (.regular, .regular))
                 let frame = try #require(box(Walnut.frame, style, in: capture))
                 #expect(frame.minX >= 16 - 0.5 && frame.maxX <= 144 + 0.5, "\(style.rawValue): the board spans \(frame.minX)...\(frame.maxX)")
-                let below = CGRect(x: 0, y: frame.maxY, width: capture.size.width, height: capture.size.height - frame.maxY)
-                let card = try #require(box(Walnut.card, style, in: capture, region: below), "\(style.rawValue): the Moves card is not in the capture")
-                #expect(card.minX >= 16 - 0.5 && card.maxX <= 144 + 0.5, "\(style.rawValue): the card spans \(card.minX)...\(card.maxX)")
-                #expect(card.maxY <= 320 - 16 + 0.5, "\(style.rawValue): the card ends at \(card.maxY)")
+                let strip = try #require(frames["move-strip"], "\(style.rawValue): no move strip frame in \(frames)")
+                #expect(strip.minY >= frame.maxY, "\(style.rawValue): the strip starts at \(strip.minY), above the board's end \(frame.maxY)")
+                #expect(strip.minX >= 16 - 0.5 && strip.maxX <= 144 + 0.5, "\(style.rawValue): the strip spans \(strip.minX)...\(strip.maxX)")
+                #expect(strip.maxY <= 320 - 16 + 0.5, "\(style.rawValue): the strip ends at \(strip.maxY)")
                 let beyond = CGRect(x: 156, y: 0, width: capture.size.width - 156, height: capture.size.height)
                 #expect(box(Walnut.frame, style, in: capture, region: beyond) == nil)
-                #expect(box(Walnut.card, style, in: capture, region: beyond) == nil)
+                #expect(!strip.intersects(beyond), "\(style.rawValue): the strip \(strip) reaches the fold")
             }
         }
 
