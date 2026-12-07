@@ -126,8 +126,10 @@ section, file:line), **design** (the smallest change that is correct, with what 
 the line that writes it, the screen line that shows it, and the test or gallery scenario that covers the
 path between them through the production reader — not a parallel test-only path; fixtures carry
 real data shapes — tombstones, empty and removed entries, multi-item records; when a data source is
-replaced, the plan diffs its contents, not just its reader; the UI suites and devices the landing
-gate runs, `gates.md`; a by-hand check only with the reason nothing automatic can cover it),
+replaced, the plan diffs its contents, not just its reader; the tests that exercise the changed code,
+named, each plan step naming its own, the list ending with the landing command itself on one line (the
+named tests and the devices, `gates.md`); a fix brief carries the same line; a by-hand check only with
+the reason nothing automatic can cover it),
 **invariants** (each one: holds / at risk and how it is held / not applicable), **risks and
 rollout** (the plan risks in Context), **decisions taken** (each choice made on Jean's behalf, one
 line with its reason), **decision left open for Jean**. Large work is split into
@@ -189,8 +191,9 @@ A review outlasts the implementer's five-minute cache, so waking it would write 
 again: spawn a **fresh implementer** for the fix round with the accepted findings, the plan path and
 the commits concerned. `SendMessage` to the one that built the step only when its last call is under
 five minutes old (a question on its report, before the review starts). Rejected
-findings get a one-line rationale in the final report, not silence. After every fix round run the step
-gate (plus the landing gate again when it already ran and the fix touched more than docs). Apply the
+findings get a one-line rationale in the final report, not silence. After every fix round run the fixed
+tests by name (the step gate), then the landing gate (again when it already ran and the fix touched more
+than docs). Apply the
 Codex policy.
 
 ## Phase 6 — Hand back (landing is Jean's call)

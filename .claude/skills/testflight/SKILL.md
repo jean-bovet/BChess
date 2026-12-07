@@ -193,8 +193,8 @@ scripts/snapshot-mac.sh --no-open
 
 Each must end with its `CHECK OK [en]: …` line; the gallery pages are not shown unless Jean asks.
 
-This is the only full run: `/develop` lands plans on the quick tier plus the touched UI tests. On a red run, rerun
-only the failing line or test (`-only-testing:<Target>/<Class>[/<test>]`, or the gallery script with `--only`);
+This is the only full run: `/develop` lands each plan on only the tests the change needs, so this is the first
+run of everything since the last build. On a red run, rerun the failing line or test by name (`-only-testing:<Target>/<Class>[/<test>]`, or the gallery script with `--only`);
 bisect across the plans landed since the last TestFlight build (their squash commits) only when the cause is not
 obvious. The fix goes through `/develop`, then this gate reruns.
 

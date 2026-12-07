@@ -32,6 +32,9 @@ allowed-tools: Read, Edit, Write, Bash, AskUserQuestion
 - **This skill builds nothing.** Every build comes from `/testflight`. `/release` publishes the
   commit `origin/testflight` points to — the **candidate**, the build Jean tested — even when `main`
   has moved on since; those later commits wait for the next `/testflight`.
+- **Nor does it run tests.** Every test already ran in `/testflight`'s full run, the only run of all
+  of them (`/develop` lands each plan on only the tests the change needs). A red test is fixed
+  through `/develop`, then another `/testflight`.
 - The version was set by `/testflight` and stays the same for every TestFlight build until this
   skill tags it. Fixing a rejected or broken candidate is therefore another `/testflight` at the same
   version, then `/release` again.

@@ -36,7 +36,8 @@ Give the reviewer the plan and the invariants, not your agent's notes and not th
 > without a traced path from the line that writes it to the screen that shows it, covered by a
 > test or preview that uses the production read path), SIMPLER (a smaller design that meets the
 > same goal), ALREADY-EXISTS (code the plan reimplements — file and symbol). Say "none" for an empty
-> section. End with one line `substantive: yes|no`. Do not praise the plan.
+> section. Check that the plan's landing command names the tests that exercise the changed code.
+> End with one line `substantive: yes|no`. Do not praise the plan.
 
 ## The implementation prompt (phase 5)
 
@@ -44,7 +45,8 @@ Same shape and the same four sections, against `git diff main...HEAD` (or one co
 plan**: does the code do what the plan says, do the tests prove what they claim (would each fail
 without its change?), which invariant is most at risk, what is more complex than its job requires,
 what is duplicated, and whether every new entity or field reaches its screen through the production
-read path. Do not attach the whole design doc.
+read path, and whether the landing command in the plan names the tests that exercise the changed code.
+Do not attach the whole design doc.
 
 ## Catching a review that did not run
 

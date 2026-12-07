@@ -4,24 +4,36 @@ The gates every `/develop` step and landing runs, in the worktree. An implemente
 (not `SKILL.md`). The simulator pool, `buildlock`, parallel-testing and four-minute-wait rules are the
 global rules; this file adds what is specific to the gates.
 
-## Two tiers
+## Two gates, and the full run
 
-**Step gates** run after each plan step and each fix round: the build, the warnings check and the unit
-tests, never the preview gallery: a step that adds or changes scenarios only checks that they compile,
-and the look is shown to Jean at the landing gate. Step gates never run the UI tests, not even for a
-step that touches what they drive (navigation, titles, accessibility identifiers, launch fixtures): the
-landing gate catches what they would. A brief that asks a step gate or a fix round for them is
-overruled: they wait for the landing gate.
+Only the tests the work needs run: one test by name for a red proof and between steps; the landing
+gate once, on the final code, with only what the change needs; everything only in the full run, before
+a build.
 
-The **landing gate** runs **once per plan**, on the tree handed back, on a fresh `<dd>`: the quick tier
-(build, warnings check, unit tests) plus only the UI suites the change touches, on every device or
-screen size the change affects; plus, before landing, the gallery shown to Jean (the scenarios
-concerned, or in full) when the look changes. The plan's test list names the suites and devices. Step
-gates never replace it. It starts only once the last implementation review round and its fixes are
-committed, never while a round may still change the code. A later tree (a fix round, the rebase, the
-squash on `main`) reruns the landing gate when it changed anything outside the docs-only paths
-(`git diff --name-only <the commit the last landing gate passed on>` answers); a docs-only change runs
-the docs-only checks below.
+**Step gates** run after each plan step and each fix round: the build, the warnings check and the tests
+the step added or touched, plus those the plan names for it, by name (through the repo's single-test
+command where it has one, § This repo's gates), never the whole suite and never the preview gallery: a
+step that adds or changes scenarios only checks that they compile, and the look is shown to Jean at the
+landing gate. A step or fix round that adds or changes a UI test runs that test by name, on one device,
+never whole UI suites or several devices: the landing gate does those. A docs-only step runs no build
+and no test (§ Docs-only changes).
+
+The **landing gate** runs **once per plan**, on the final code, on a fresh `<dd>`: the build with its
+warnings check, the tests the plan names, and the obvious additions the repo's script derives from the
+change itself (the test files the change added or modified, a package's suite when the package changed,
+say), on every device or screen size the change affects; plus, before landing, the gallery shown to
+Jean (the scenarios concerned, or in full) when the look changes. The plan's test plan ends with the
+landing command, which names the tests that exercise the changed code and the devices. Where the script
+prints its selection (what was named, what it added), quote it in the report. Step gates never replace
+it. It starts only once the last implementation review round and its fixes are committed, never while a
+round may still change the code. A later tree (a fix round, the rebase, the squash on `main`) reruns
+the landing gate when it changed anything outside the docs-only paths
+(`git diff --name-only <the commit the last landing gate passed on>` answers; a script that skips the
+stages already green on the identical tree reruns only what the change reaches); a docs-only change
+runs the docs-only checks below.
+
+A repo whose gate scripts still have an older quick or step tier (the build and every unit test at each
+step or landing) adopts this rule in its own plan; until then its scripts run as they are.
 
 The **full run** (every test suite on every device, coverage, the full gallery) is not part of
 `/develop`: it runs only in `/testflight` § Test gate, before every build (in a repo without
@@ -87,10 +99,11 @@ A regression test is proven red without its fix before it goes green: commit the
 only the fix's lines, run the test and see it fail, restore with `git checkout -- <file>` (never a
 hand-written inverse), then confirm `git status` is clean and grep the tree for any temporary marker.
 A red-proof run builds incrementally in the step gates' `<dd>` and runs only the test class concerned,
-never the whole suite: the step and landing gates run the rest. Build once applies: an Xcode test
+never the whole suite: the landing gate and the full run cover the rest. Build once applies: an Xcode test
 target is rebuilt with `build-for-testing` and run with
 `test-without-building -only-testing:<Target>/<Class>`; plain `xcodebuild test -only-testing:…` only
 where the platform does not allow building once; a Swift package runs `swift test --filter <Class>`.
+Where the repo's script has a single-test command, that command is the red proof.
 No version bump during feature work.
 
 ## Warnings
