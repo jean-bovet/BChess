@@ -115,10 +115,11 @@ working agreement, plans index and README stay consistent.
 
 ## String Catalogs
 
-A repo with a String Catalog: `catalog-sync --delete-stale`, then translations via the Xcode MCP
-`StringCatalogEdit` (open the worktree's project in Xcode first, not the main checkout's), then
-`catalog-sync --skip-build` once (it re-sorts the keys the editor wrote) and `catalog-sync --check
---skip-build`; commit the catalog with the step. This replaces an Xcode GUI build. A repo adopts it only
+A repo with a String Catalog: `catalog-sync --delete-stale`, then translations with `catalog-translate`
+(`catalog-translate <catalog> --missing > "$TMPDIR/todo.json"`, fill each `null`, `catalog-translate
+<catalog> < "$TMPDIR/todo.json"`; never edit the catalog's JSON by hand, and no Xcode MCP, which agents
+don't have; a key it leaves out, with substitutions or device variations, goes to Jean for Xcode), then
+`catalog-sync --skip-build` once and `catalog-sync --check --skip-build`; commit the catalog with the step. This replaces an Xcode GUI build. A repo adopts it only
 after `catalog-sync --check` on its main reports "catalog unchanged"; it needs the repo's
 `catalog_project`/`catalogs` registered in the repos manifest catalog-sync reads, a scheme named like the target, an iOS Simulator
 destination and `SWIFT_EMIT_LOC_STRINGS = YES` on each catalog target (it refuses otherwise). `--check`
