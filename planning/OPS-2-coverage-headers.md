@@ -1,6 +1,6 @@
 # OPS-2 — Coverage gate: measure the engine code in header files
 
-Issue #85. Status: proposed, revision 2 (2026-12-08). Not implemented.
+Issue #85. Status: implemented on branch (revision 2, 2026-12-08); minimums confirmed by a real run the same day.
 
 Revision 2: the script finds the build folder in the result bundle itself (no `--build` argument, so the two
 measurements cannot come from different runs), and a script test with stubbed tools replaces most by-hand checks
