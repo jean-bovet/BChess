@@ -41,13 +41,15 @@ EOF
 echo "xcrun $*" >> "$STUB_LOG"
 case "$1 $2" in
     "xccov view") cat "$STUB_REPORT" ;;
-    "llvm-cov export") [[ -z "${STUB_LLVM_FAIL:-}" ]] || exit 1; echo '{"data":[]}' ;;
+    "llvm-cov export") [[ -z "${STUB_LLVM_FAIL:-}" ]] || exit 1; echo '{"data":[],"stub":"llvm"}' ;;
     *) exit 9 ;;
 esac
 STUB
     cat > "$T/bin/coverage-gate" <<'STUB'
 #!/bin/bash
 echo "coverage-gate $*" >> "$STUB_LOG"
+prev=""
+for a in "$@"; do [[ "$prev" == --export ]] && echo "export-content $(tr -d '\n' < "$a")" >> "$STUB_LOG"; prev="$a"; done
 exit "${STUB_GATE_EXIT:-0}"
 STUB
     chmod +x "$T/bin/xcrun" "$T/bin/coverage-gate"
@@ -74,6 +76,9 @@ case_passesBothExports() {
     [[ "$(grep -o -- '--export' <<<"$gate" | wc -l)" -eq 2 && "$gate" == "coverage-gate check "* \
         && "$gate" == *"--config $T/repo/scripts/coverage-thresholds.json"* && "$gate" == *"--root $T/repo"* ]]
     check "passesBothExports gate got two exports, the config and the root" $? "($gate)"
+    local contents; contents="$(grep '^export-content' "$STUB_LOG")"
+    [[ "$(sed -n 1p <<<"$contents")" == *BChessTests.xctest* && "$(sed -n 2p <<<"$contents")" == *'"stub":"llvm"'* ]]
+    check "passesBothExports first export is xccov's report, second llvm-cov's" $? "($contents)"
     local llvm; llvm="$(grep 'llvm-cov export' "$STUB_LOG")"
     [[ "$llvm" == *"-instr-profile $PROFILE $BIN "* && "$llvm" == *"$T/repo/Shared/Engine/A.hpp"* \
         && "$llvm" == *"$T/repo/Shared/Engine/Algorithm/B.hpp"* && "$llvm" != *".cpp"* && "$llvm" != *"C.h"* && "$llvm" != *".swift"* ]]
@@ -122,7 +127,7 @@ case_sourceNewerThanTheBinary() {
     finish
 }
 case_sourceNewerThanTheBundle() {
-    setup; touch -t 202601030000 "$T/repo/Shared/Model/E.swift"; run
+    setup; touch -t 202601030000 "$T/repo/Shared/Model/E.swift"; touch -t 202601040000 "$BIN"; run
     expect_code sourceNewerThanTheBundle 2; expect_out sourceNewerThanTheBundle "changed after the test run"
     finish
 }
