@@ -217,6 +217,8 @@ Round 1 — `reviewer: codex`, substantive: yes. No blocker.
 - Accepted: the landing command covered only the green path, and the failure paths need no real run. Revision 2
   adds `scripts/test_coverage.sh` with stubbed tools and puts it and `--measure` in the landing command (§4).
 
+Round 2 — `reviewer: codex`, substantive: no. Nothing found in any section; the plan stays at revision 2.
+
 ## Steps
 
 1. **Header coverage in the gate** — `scripts/test_coverage.sh` first (red), then `scripts/coverage.sh` (the build folder from the bundle, the `llvm-cov` export limited to `.hpp`, both exports to `coverage-gate`), `scripts/coverage-thresholds.json` (`.hpp`, five groups at the measured numbers, five exclusions), `/testflight` §5 (command and coverage paragraph), the plan's index row; the script test and the three real-run checks of §4.
