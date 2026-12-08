@@ -222,9 +222,14 @@ scripts/coverage.sh
 It reads `.build/coverage/tests.xcresult`, which the Mac test line above writes (`BChessTests`: the GoogleTest
 engine cases and the Swift tests), and measures the engine, the bridge, the model and the UCI code, with the
 minimums of 2026-12-02 in `scripts/coverage-thresholds.json`: `Shared/Engine` 95%, `Shared/Engine/Engine` 89%,
-`Shared/Engine/Helpers` 95%, `Shared/Bridge` 88%, `Shared/Model` 90%, `BChess/UCI` 96%. It counts `.cpp`, `.mm`
-and `.swift` files: Xcode's coverage report has no record for headers, so the code that lives in `.hpp` files (the
-search in `Shared/Engine/Algorithm`) is not measured. `Shared/Views` is not measured.
+`Shared/Engine/Helpers` 95%, `Shared/Bridge` 88%, `Shared/Model` 90%, `BChess/UCI` 96%. The script reads the
+`.xcresult` for `.cpp`, `.mm` and `.swift` files; Xcode's report has no record for headers, so the `.hpp` files
+(the search in `Shared/Engine/Algorithm`, `MoveList.hpp`, the inline parts of the engine) come from the run's own
+profile, read with `xcrun llvm-cov export` (the bundle names the run's build folder, so `$dd` must still be on
+disk: run the script before anything removes it). Five more groups, one per engine folder, minimums of
+2026-12-08: `Shared/Engine/*.hpp` 100%, `Algorithm` 98%, `Engine` 87%, `Helpers` 100%, `Types` 90%; five headers that hold only
+declarations are excluded, each with its reason. The third-party C files (`Shared/Engine/Helpers/magicmoves.c`
+and `.h`) and the Objective-C headers are not measured, nor is `Shared/Views`.
 `scripts/coverage.sh --measure` prints today's numbers per folder without checking.
 
 Stop on failure. Never gate on an Xcode Cloud run here (see "How a build reaches TestFlight").

@@ -1,10 +1,15 @@
 {
   "sources": ["Shared/Engine", "Shared/Bridge", "Shared/Model", "BChess/UCI"],
-  "extensions": [".swift", ".cpp", ".mm"],
+  "extensions": [".swift", ".cpp", ".mm", ".hpp"],
   "groups": {
     "Engine": { "paths": ["Shared/Engine/*.cpp"], "min": 95 },
     "EngineEngine": { "paths": ["Shared/Engine/Engine/**/*.cpp"], "min": 89 },
     "EngineHelpers": { "paths": ["Shared/Engine/Helpers/**/*.cpp"], "min": 95 },
+    "EngineHeaders": { "paths": ["Shared/Engine/*.hpp"], "min": 100 },
+    "EngineAlgorithmHeaders": { "paths": ["Shared/Engine/Algorithm/**/*.hpp"], "min": 98 },
+    "EngineEngineHeaders": { "paths": ["Shared/Engine/Engine/**/*.hpp"], "min": 87 },
+    "EngineHelpersHeaders": { "paths": ["Shared/Engine/Helpers/**/*.hpp"], "min": 100 },
+    "EngineTypesHeaders": { "paths": ["Shared/Engine/Types/**/*.hpp"], "min": 90 },
     "Bridge": { "paths": ["Shared/Bridge/**/*.mm"], "min": 88 },
     "Model": { "paths": ["Shared/Model/**/*.swift"], "min": 90 },
     "UCI": { "paths": ["BChess/UCI/**/*.swift"], "min": 96 }
@@ -13,6 +18,26 @@
     {
       "path": "Shared/Model/GameResult.swift",
       "reason": "A struct declaration only, no executable lines, so the coverage report has no record"
+    },
+    {
+      "path": "Shared/Engine/GameHistory.hpp",
+      "reason": "Declarations only, no executable lines, so the coverage report has no record"
+    },
+    {
+      "path": "Shared/Engine/Engine/ChessOpenings.hpp",
+      "reason": "Declarations only, no executable lines, so the coverage report has no record"
+    },
+    {
+      "path": "Shared/Engine/Engine/ChessState.hpp",
+      "reason": "Declarations only, no executable lines, so the coverage report has no record"
+    },
+    {
+      "path": "Shared/Engine/Helpers/ChessBoardHash.hpp",
+      "reason": "Declarations only, no executable lines, so the coverage report has no record"
+    },
+    {
+      "path": "Shared/Engine/Helpers/FFEN.hpp",
+      "reason": "Declarations only, no executable lines, so the coverage report has no record"
     }
   ]
 }
