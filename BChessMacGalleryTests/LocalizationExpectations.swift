@@ -13,6 +13,7 @@ enum LocalizationExpectations {
     /// language -> English key -> translation.
     static let texts: [String: [String: String]] = [
         "fr": [
+            "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings.": "Les chiffres de force sont des estimations sur l’échelle UCI_Elo de Stockfish, pas des classements FIDE.",
             "White wins": "Les Blancs gagnent",
             "Black wins": "Les Noirs gagnent",
             "Draw": "Match nul",
@@ -84,6 +85,7 @@ enum LocalizationExpectations {
             "about 950": "environ 950",
         ],
         "de": [
+            "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings.": "Die Stärkeangaben sind Schätzwerte auf der UCI_Elo-Skala von Stockfish, keine FIDE-Wertungszahlen.",
             "White wins": "Weiss gewinnt",
             "Black wins": "Schwarz gewinnt",
             "Draw": "Remis",
@@ -155,6 +157,7 @@ enum LocalizationExpectations {
             "about 950": "etwa 950",
         ],
         "it": [
+            "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings.": "Le cifre di forza sono stime sulla scala UCI_Elo di Stockfish, non punteggi FIDE.",
             "White wins": "Vince il Bianco",
             "Black wins": "Vince il Nero",
             "Draw": "Patta",
@@ -226,6 +229,7 @@ enum LocalizationExpectations {
             "about 950": "circa 950",
         ],
         "he": [
+            "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings.": "נתוני העוצמה הם הערכות בסולם UCI_Elo של Stockfish, ולא דירוגי FIDE.",
             "White wins": "לבן מנצח",
             "Black wins": "שחור מנצח",
             "Draw": "תיקו",
@@ -297,6 +301,7 @@ enum LocalizationExpectations {
             "about 950": "כ-950",
         ],
         "ar": [
+            "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings.": "أرقام القوة تقديرات على مقياس UCI_Elo الخاص بمحرك Stockfish، وليست تصنيفات FIDE.",
             "White wins": "الأبيض يفوز",
             "Black wins": "الأسود يفوز",
             "Draw": "تعادل",

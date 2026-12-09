@@ -3,10 +3,10 @@
   "strings" : {
     "%@ s" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s"
+            "value" : "%@ ث"
           }
         },
         "de" : {
@@ -15,7 +15,7 @@
             "value" : "%@ s"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ s"
@@ -27,16 +27,28 @@
             "value" : "%@ שנ׳"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ ث"
+            "value" : "%@ s"
           }
         }
       }
     },
     "%@ vs %@" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ضد %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ gegen %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -49,10 +61,10 @@
             "value" : "%1$@ contre %2$@"
           }
         },
-        "de" : {
+        "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ gegen %2$@"
+            "value" : "%1$@ מול %2$@"
           }
         },
         "it" : {
@@ -60,23 +72,23 @@
             "state" : "translated",
             "value" : "%1$@ contro %2$@"
           }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ מול %2$@"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ ضد %2$@"
-          }
         }
       }
     },
     "%@ · %@" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -89,7 +101,7 @@
             "value" : "%1$@ · %2$@"
           }
         },
-        "de" : {
+        "he" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
@@ -100,23 +112,71 @@
             "state" : "translated",
             "value" : "%1$@ · %2$@"
           }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@"
-          }
         }
       }
     },
     "%lld games exported to “%@”" : {
       "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تم تصدير %1$lld ألعاب إلى «%2$@»"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تم تصدير %1$lld لعبة إلى «%2$@»"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تم تصدير لعبة واحدة إلى «%2$@»"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تم تصدير %1$lld لعبة إلى «%2$@»"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تم تصدير لعبتين إلى «%2$@»"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "لم تُصدَّر أي لعبة إلى «%2$@»"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Partie nach „%2$@“ exportiert"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Partien nach „%2$@“ exportiert"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -153,19 +213,31 @@
             }
           }
         },
-        "de" : {
+        "he" : {
           "variations" : {
             "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
+                }
+              },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld Partie nach „%2$@“ exportiert"
+                  "value" : "משחק אחד יוצא אל “%2$@”"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$lld Partien nach „%2$@“ exportiert"
+                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
                 }
               }
             }
@@ -188,87 +260,15 @@
               }
             }
           }
-        },
-        "he" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "משחק אחד יוצא אל “%2$@”"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld משחקים יוצאו אל “%2$@”"
-                }
-              }
-            }
-          }
-        },
-        "ar" : {
-          "variations" : {
-            "plural" : {
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "لم تُصدَّر أي لعبة إلى «%2$@»"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تم تصدير لعبة واحدة إلى «%2$@»"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تم تصدير لعبتين إلى «%2$@»"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تم تصدير %1$lld ألعاب إلى «%2$@»"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تم تصدير %1$lld لعبة إلى «%2$@»"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تم تصدير %1$lld لعبة إلى «%2$@»"
-                }
-              }
-            }
-          }
         }
       }
     },
     "A friend" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un ami"
+            "value" : "صديق"
           }
         },
         "de" : {
@@ -277,10 +277,10 @@
             "value" : "Ein Freund"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un amico"
+            "value" : "Un ami"
           }
         },
         "he" : {
@@ -289,20 +289,20 @@
             "value" : "חבר"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "صديق"
+            "value" : "Un amico"
           }
         }
       }
     },
     "About" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À propos"
+            "value" : "حول"
           }
         },
         "de" : {
@@ -311,10 +311,10 @@
             "value" : "Über"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informazioni"
+            "value" : "À propos"
           }
         },
         "he" : {
@@ -323,20 +323,20 @@
             "value" : "אודות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حول"
+            "value" : "Informazioni"
           }
         }
       }
     },
     "About BChess" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À propos de BChess"
+            "value" : "حول BChess"
           }
         },
         "de" : {
@@ -345,10 +345,10 @@
             "value" : "Über BChess"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informazioni su BChess"
+            "value" : "À propos de BChess"
           }
         },
         "he" : {
@@ -357,20 +357,20 @@
             "value" : "אודות BChess"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حول BChess"
+            "value" : "Informazioni su BChess"
           }
         }
       }
     },
     "Acknowledgments and licenses" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remerciements et licences"
+            "value" : "الشكر والتراخيص"
           }
         },
         "de" : {
@@ -379,10 +379,10 @@
             "value" : "Danksagung und Lizenzen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riconoscimenti e licenze"
+            "value" : "Remerciements et licences"
           }
         },
         "he" : {
@@ -391,20 +391,20 @@
             "value" : "קרדיטים ורישיונות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الشكر والتراخيص"
+            "value" : "Riconoscimenti e licenze"
           }
         }
       }
     },
     "All Games as BChess" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toutes les parties en BChess"
+            "value" : "كل الألعاب بصيغة BChess"
           }
         },
         "de" : {
@@ -413,10 +413,10 @@
             "value" : "Alle Partien als BChess"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutte le partite come BChess"
+            "value" : "Toutes les parties en BChess"
           }
         },
         "he" : {
@@ -425,20 +425,20 @@
             "value" : "כל המשחקים כ-BChess"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كل الألعاب بصيغة BChess"
+            "value" : "Tutte le partite come BChess"
           }
         }
       }
     },
     "All Games as PGN" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toutes les parties en PGN"
+            "value" : "كل الألعاب بصيغة PGN"
           }
         },
         "de" : {
@@ -447,10 +447,10 @@
             "value" : "Alle Partien als PGN"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutte le partite come PGN"
+            "value" : "Toutes les parties en PGN"
           }
         },
         "he" : {
@@ -459,20 +459,20 @@
             "value" : "כל המשחקים כ-PGN"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كل الألعاب بصيغة PGN"
+            "value" : "Tutte le partite come PGN"
           }
         }
       }
     },
     "All Moves" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les coups"
+            "value" : "كل النقلات"
           }
         },
         "de" : {
@@ -481,10 +481,10 @@
             "value" : "Alle Züge"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutte le mosse"
+            "value" : "Tous les coups"
           }
         },
         "he" : {
@@ -493,20 +493,20 @@
             "value" : "כל המהלכים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كل النقلات"
+            "value" : "Tutte le mosse"
           }
         }
       }
     },
     "Analyze Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analyser la partie"
+            "value" : "تحليل اللعبة"
           }
         },
         "de" : {
@@ -515,10 +515,10 @@
             "value" : "Partie analysieren"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analizza la partita"
+            "value" : "Analyser la partie"
           }
         },
         "he" : {
@@ -527,20 +527,20 @@
             "value" : "נתח משחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تحليل اللعبة"
+            "value" : "Analizza la partita"
           }
         }
       }
     },
     "Analyzing. Moves are not saved." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analyse en cours. Les coups ne sont pas enregistrés."
+            "value" : "قيد التحليل. لا تُحفظ النقلات."
           }
         },
         "de" : {
@@ -549,10 +549,10 @@
             "value" : "Analyse. Züge werden nicht gespeichert."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analisi in corso. Le mosse non vengono salvate."
+            "value" : "Analyse en cours. Les coups ne sont pas enregistrés."
           }
         },
         "he" : {
@@ -561,20 +561,20 @@
             "value" : "ניתוח. המהלכים אינם נשמרים."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قيد التحليل. لا تُحفظ النقلات."
+            "value" : "Analisi in corso. Le mosse non vengono salvate."
           }
         }
       }
     },
     "Analyzing…" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analyse…"
+            "value" : "جارٍ التحليل…"
           }
         },
         "de" : {
@@ -583,10 +583,10 @@
             "value" : "Analyse…"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Analisi…"
+            "value" : "Analyse…"
           }
         },
         "he" : {
@@ -595,20 +595,20 @@
             "value" : "מנתח…"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جارٍ التحليل…"
+            "value" : "Analisi…"
           }
         }
       }
     },
     "Appearance" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apparence"
+            "value" : "المظهر"
           }
         },
         "de" : {
@@ -617,10 +617,10 @@
             "value" : "Erscheinungsbild"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aspetto"
+            "value" : "Apparence"
           }
         },
         "he" : {
@@ -629,20 +629,20 @@
             "value" : "מראה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المظهر"
+            "value" : "Aspetto"
           }
         }
       }
     },
     "Back" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Précédent"
+            "value" : "السابق"
           }
         },
         "de" : {
@@ -651,10 +651,10 @@
             "value" : "Zurück"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indietro"
+            "value" : "Précédent"
           }
         },
         "he" : {
@@ -663,20 +663,20 @@
             "value" : "אחורה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "السابق"
+            "value" : "Indietro"
           }
         }
       }
     },
     "Beginner" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débutant"
+            "value" : "مبتدئ"
           }
         },
         "de" : {
@@ -685,10 +685,10 @@
             "value" : "Anfänger"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Principiante"
+            "value" : "Débutant"
           }
         },
         "he" : {
@@ -697,20 +697,20 @@
             "value" : "מתחיל"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مبتدئ"
+            "value" : "Principiante"
           }
         }
       }
     },
     "Beginner Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débutant"
+            "value" : "لاعب مبتدئ"
           }
         },
         "de" : {
@@ -719,10 +719,10 @@
             "value" : "Anfänger"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Principiante"
+            "value" : "Débutant"
           }
         },
         "he" : {
@@ -731,20 +731,20 @@
             "value" : "שחקן מתחיל"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لاعب مبتدئ"
+            "value" : "Principiante"
           }
         }
       }
     },
     "Best %@" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meilleur coup : %@"
+            "value" : "الأفضل: %@"
           }
         },
         "de" : {
@@ -753,10 +753,10 @@
             "value" : "Bester Zug: %@"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Migliore: %@"
+            "value" : "Meilleur coup : %@"
           }
         },
         "he" : {
@@ -765,20 +765,20 @@
             "value" : "המהלך הטוב ביותר: %@"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأفضل: %@"
+            "value" : "Migliore: %@"
           }
         }
       }
     },
     "Bishop" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fou"
+            "value" : "فيل"
           }
         },
         "de" : {
@@ -787,10 +787,10 @@
             "value" : "Läufer"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alfiere"
+            "value" : "Fou"
           }
         },
         "he" : {
@@ -799,20 +799,20 @@
             "value" : "רץ"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فيل"
+            "value" : "Alfiere"
           }
         }
       }
     },
     "Black" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noirs"
+            "value" : "الأسود"
           }
         },
         "de" : {
@@ -821,10 +821,10 @@
             "value" : "Schwarz"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nero"
+            "value" : "Noirs"
           }
         },
         "he" : {
@@ -833,20 +833,20 @@
             "value" : "שחור"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأسود"
+            "value" : "Nero"
           }
         }
       }
     },
     "Black has a forced mate" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Noirs ont un mat forcé"
+            "value" : "للأسود كش مات إجباري"
           }
         },
         "de" : {
@@ -855,10 +855,10 @@
             "value" : "Schwarz hat ein erzwungenes Matt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Nero ha un matto forzato"
+            "value" : "Les Noirs ont un mat forcé"
           }
         },
         "he" : {
@@ -867,20 +867,20 @@
             "value" : "לשחור יש מט כפוי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "للأسود كش مات إجباري"
+            "value" : "Il Nero ha un matto forzato"
           }
         }
       }
     },
     "Black is better" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Noirs sont mieux"
+            "value" : "الأسود أفضل"
           }
         },
         "de" : {
@@ -889,10 +889,10 @@
             "value" : "Schwarz steht besser"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Nero è in vantaggio"
+            "value" : "Les Noirs sont mieux"
           }
         },
         "he" : {
@@ -901,20 +901,20 @@
             "value" : "שחור עדיף"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأسود أفضل"
+            "value" : "Il Nero è in vantaggio"
           }
         }
       }
     },
     "Black is slightly better" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Noirs sont un peu mieux"
+            "value" : "الأسود أفضل قليلًا"
           }
         },
         "de" : {
@@ -923,10 +923,10 @@
             "value" : "Schwarz steht etwas besser"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Nero è in lieve vantaggio"
+            "value" : "Les Noirs sont un peu mieux"
           }
         },
         "he" : {
@@ -935,20 +935,20 @@
             "value" : "שחור עדיף במעט"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأسود أفضل قليلًا"
+            "value" : "Il Nero è in lieve vantaggio"
           }
         }
       }
     },
     "Black is winning" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Noirs gagnent"
+            "value" : "الأسود رابح"
           }
         },
         "de" : {
@@ -957,10 +957,10 @@
             "value" : "Schwarz steht auf Gewinn"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Nero sta vincendo"
+            "value" : "Les Noirs gagnent"
           }
         },
         "he" : {
@@ -969,20 +969,20 @@
             "value" : "שחור מנצח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأسود رابح"
+            "value" : "Il Nero sta vincendo"
           }
         }
       }
     },
     "Black wins" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Noirs gagnent"
+            "value" : "الأسود يفوز"
           }
         },
         "de" : {
@@ -991,10 +991,10 @@
             "value" : "Schwarz gewinnt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vince il Nero"
+            "value" : "Les Noirs gagnent"
           }
         },
         "he" : {
@@ -1003,20 +1003,20 @@
             "value" : "שחור מנצח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأسود يفوز"
+            "value" : "Vince il Nero"
           }
         }
       }
     },
     "Board" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Échiquier"
+            "value" : "الرقعة"
           }
         },
         "de" : {
@@ -1025,10 +1025,10 @@
             "value" : "Brett"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scacchiera"
+            "value" : "Échiquier"
           }
         },
         "he" : {
@@ -1037,20 +1037,20 @@
             "value" : "לוח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الرقعة"
+            "value" : "Scacchiera"
           }
         }
       }
     },
     "Cancel" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annuler"
+            "value" : "إلغاء"
           }
         },
         "de" : {
@@ -1059,10 +1059,10 @@
             "value" : "Abbrechen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulla"
+            "value" : "Annuler"
           }
         },
         "he" : {
@@ -1071,20 +1071,20 @@
             "value" : "ביטול"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إلغاء"
+            "value" : "Annulla"
           }
         }
       }
     },
     "Casual" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amateur"
+            "value" : "هاوٍ"
           }
         },
         "de" : {
@@ -1093,10 +1093,10 @@
             "value" : "Hobby"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Occasionale"
+            "value" : "Amateur"
           }
         },
         "he" : {
@@ -1105,20 +1105,20 @@
             "value" : "חובב"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هاوٍ"
+            "value" : "Occasionale"
           }
         }
       }
     },
     "Casual Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Joueur amateur"
+            "value" : "لاعب هاوٍ"
           }
         },
         "de" : {
@@ -1127,10 +1127,10 @@
             "value" : "Hobbyspieler"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Occasionale"
+            "value" : "Joueur amateur"
           }
         },
         "he" : {
@@ -1139,20 +1139,20 @@
             "value" : "שחקן חובב"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لاعب هاوٍ"
+            "value" : "Occasionale"
           }
         }
       }
     },
     "Checkmate" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Échec et mat"
+            "value" : "كش مات"
           }
         },
         "de" : {
@@ -1161,10 +1161,10 @@
             "value" : "Schachmatt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scacco matto"
+            "value" : "Échec et mat"
           }
         },
         "he" : {
@@ -1173,20 +1173,20 @@
             "value" : "מט"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كش مات"
+            "value" : "Scacco matto"
           }
         }
       }
     },
     "Choose a folder outside BChess's own games: exporting there would list every game twice." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez un dossier en dehors des parties de BChess : l’exportation y ferait apparaître chaque partie en double."
+            "value" : "اختر مجلدًا خارج ألعاب BChess نفسها: فالتصدير إليه سيعرض كل لعبة مرتين."
           }
         },
         "de" : {
@@ -1195,10 +1195,10 @@
             "value" : "Wählen Sie einen Ordner ausserhalb der BChess-Partien: Beim Exportieren dorthin würde jede Partie doppelt aufgelistet."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli una cartella fuori dalle partite di BChess: esportando lì, ogni partita comparirebbe due volte."
+            "value" : "Choisissez un dossier en dehors des parties de BChess : l’exportation y ferait apparaître chaque partie en double."
           }
         },
         "he" : {
@@ -1207,20 +1207,20 @@
             "value" : "בחרו תיקייה מחוץ למשחקים של BChess: ייצוא לשם יציג כל משחק פעמיים."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر مجلدًا خارج ألعاب BChess نفسها: فالتصدير إليه سيعرض كل لعبة مرتين."
+            "value" : "Scegli una cartella fuori dalle partite di BChess: esportando lì, ogni partita comparirebbe due volte."
           }
         }
       }
     },
     "Club" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Club"
+            "value" : "نادٍ"
           }
         },
         "de" : {
@@ -1229,10 +1229,10 @@
             "value" : "Verein"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Circolo"
+            "value" : "Club"
           }
         },
         "he" : {
@@ -1241,20 +1241,20 @@
             "value" : "מועדון"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نادٍ"
+            "value" : "Circolo"
           }
         }
       }
     },
     "Club Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Joueur de club"
+            "value" : "لاعب نادٍ"
           }
         },
         "de" : {
@@ -1263,10 +1263,10 @@
             "value" : "Vereinsspieler"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Circolo"
+            "value" : "Joueur de club"
           }
         },
         "he" : {
@@ -1275,20 +1275,20 @@
             "value" : "שחקן מועדון"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لاعب نادٍ"
+            "value" : "Circolo"
           }
         }
       }
     },
     "Copy Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copier la partie"
+            "value" : "نسخ اللعبة"
           }
         },
         "de" : {
@@ -1297,10 +1297,10 @@
             "value" : "Partie kopieren"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia la partita"
+            "value" : "Copier la partie"
           }
         },
         "he" : {
@@ -1309,20 +1309,20 @@
             "value" : "העתק משחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نسخ اللعبة"
+            "value" : "Copia la partita"
           }
         }
       }
     },
     "Copy Position" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copier la position"
+            "value" : "نسخ الوضع"
           }
         },
         "de" : {
@@ -1331,10 +1331,10 @@
             "value" : "Stellung kopieren"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copia la posizione"
+            "value" : "Copier la position"
           }
         },
         "he" : {
@@ -1343,20 +1343,20 @@
             "value" : "העתק עמדה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نسخ الوضع"
+            "value" : "Copia la posizione"
           }
         }
       }
     },
     "Couldn't delete this game. %@" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de supprimer cette partie. %@"
+            "value" : "تعذّر حذف هذه اللعبة. %@"
           }
         },
         "de" : {
@@ -1365,10 +1365,10 @@
             "value" : "Diese Partie konnte nicht gelöscht werden. %@"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile eliminare questa partita. %@"
+            "value" : "Impossible de supprimer cette partie. %@"
           }
         },
         "he" : {
@@ -1377,20 +1377,20 @@
             "value" : "לא ניתן למחוק את המשחק. %@"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر حذف هذه اللعبة. %@"
+            "value" : "Impossibile eliminare questa partita. %@"
           }
         }
       }
     },
     "Couldn't export the games. %@" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’exporter les parties. %@"
+            "value" : "تعذّر تصدير الألعاب. %@"
           }
         },
         "de" : {
@@ -1399,10 +1399,10 @@
             "value" : "Die Partien konnten nicht exportiert werden. %@"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile esportare le partite. %@"
+            "value" : "Impossible d’exporter les parties. %@"
           }
         },
         "he" : {
@@ -1411,20 +1411,20 @@
             "value" : "לא ניתן לייצא את המשחקים. %@"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر تصدير الألعاب. %@"
+            "value" : "Impossibile esportare le partite. %@"
           }
         }
       }
     },
     "Couldn't open your games" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’ouvrir vos parties"
+            "value" : "تعذّر فتح ألعابك"
           }
         },
         "de" : {
@@ -1433,10 +1433,10 @@
             "value" : "Ihre Partien konnten nicht geöffnet werden"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile aprire le tue partite"
+            "value" : "Impossible d’ouvrir vos parties"
           }
         },
         "he" : {
@@ -1445,20 +1445,20 @@
             "value" : "לא ניתן לפתוח את המשחקים שלך"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر فتح ألعابك"
+            "value" : "Impossibile aprire le tue partite"
           }
         }
       }
     },
     "Couldn't save this game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’enregistrer cette partie"
+            "value" : "تعذّر حفظ هذه اللعبة"
           }
         },
         "de" : {
@@ -1467,10 +1467,10 @@
             "value" : "Diese Partie konnte nicht gesichert werden"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile salvare questa partita"
+            "value" : "Impossible d’enregistrer cette partie"
           }
         },
         "he" : {
@@ -1479,20 +1479,20 @@
             "value" : "לא ניתן לשמור את המשחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر حفظ هذه اللعبة"
+            "value" : "Impossibile salvare questa partita"
           }
         }
       }
     },
     "Cut" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couper"
+            "value" : "قص"
           }
         },
         "de" : {
@@ -1501,10 +1501,10 @@
             "value" : "Ausschneiden"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taglia"
+            "value" : "Couper"
           }
         },
         "he" : {
@@ -1513,20 +1513,20 @@
             "value" : "גזור"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قص"
+            "value" : "Taglia"
           }
         }
       }
     },
     "Dark" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sombre"
+            "value" : "داكن"
           }
         },
         "de" : {
@@ -1535,10 +1535,10 @@
             "value" : "Dunkel"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scuro"
+            "value" : "Sombre"
           }
         },
         "he" : {
@@ -1547,16 +1547,28 @@
             "value" : "כהה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "داكن"
+            "value" : "Scuro"
           }
         }
       }
     },
     "Depth %@ with %@ nodes at %@ n/s" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العمق %1$@، %2$@ عقدة، بسرعة %3$@ عقدة/ث"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiefe %1$@ mit %2$@ Knoten bei %3$@ n/s"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1569,10 +1581,10 @@
             "value" : "Profondeur %1$@, %2$@ nœuds à %3$@ n/s"
           }
         },
-        "de" : {
+        "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiefe %1$@ mit %2$@ Knoten bei %3$@ n/s"
+            "value" : "עומק %1$@, %2$@ צמתים, %3$@ צמתים לשנייה"
           }
         },
         "it" : {
@@ -1580,27 +1592,15 @@
             "state" : "translated",
             "value" : "Profondità %1$@ con %2$@ nodi a %3$@ n/s"
           }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "עומק %1$@, %2$@ צמתים, %3$@ צמתים לשנייה"
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "العمق %1$@، %2$@ عقدة، بسرعة %3$@ عقدة/ث"
-          }
         }
       }
     },
     "Depth, nodes and speed under the engine card" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profondeur, nœuds et vitesse sous la carte du moteur"
+            "value" : "العمق والعقد والسرعة أسفل بطاقة المحرك"
           }
         },
         "de" : {
@@ -1609,10 +1609,10 @@
             "value" : "Tiefe, Knoten und Geschwindigkeit unter der Engine-Karte"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Profondità, nodi e velocità sotto la scheda del motore"
+            "value" : "Profondeur, nœuds et vitesse sous la carte du moteur"
           }
         },
         "he" : {
@@ -1621,20 +1621,20 @@
             "value" : "עומק, צמתים ומהירות מתחת לכרטיס המנוע"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العمق والعقد والسرعة أسفل بطاقة المحرك"
+            "value" : "Profondità, nodi e velocità sotto la scheda del motore"
           }
         }
       }
     },
     "Discard changes and switch" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorer les modifications et changer"
+            "value" : "تجاهل التغييرات والتبديل"
           }
         },
         "de" : {
@@ -1643,10 +1643,10 @@
             "value" : "Änderungen verwerfen und wechseln"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scarta le modifiche e cambia"
+            "value" : "Ignorer les modifications et changer"
           }
         },
         "he" : {
@@ -1655,20 +1655,20 @@
             "value" : "בטל שינויים והחלף"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تجاهل التغييرات والتبديل"
+            "value" : "Scarta le modifiche e cambia"
           }
         }
       }
     },
     "Dismiss" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorer"
+            "value" : "إغلاق"
           }
         },
         "de" : {
@@ -1677,10 +1677,10 @@
             "value" : "Schliessen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignora"
+            "value" : "Ignorer"
           }
         },
         "he" : {
@@ -1689,20 +1689,20 @@
             "value" : "סגור"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إغلاق"
+            "value" : "Ignora"
           }
         }
       }
     },
     "Done" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "تم"
           }
         },
         "de" : {
@@ -1711,10 +1711,10 @@
             "value" : "Fertig"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fine"
+            "value" : "OK"
           }
         },
         "he" : {
@@ -1723,20 +1723,20 @@
             "value" : "סיום"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تم"
+            "value" : "Fine"
           }
         }
       }
     },
     "Dots and rings when a piece is selected" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Points et anneaux quand une pièce est sélectionnée"
+            "value" : "نقاط وحلقات عند تحديد قطعة"
           }
         },
         "de" : {
@@ -1745,10 +1745,10 @@
             "value" : "Punkte und Ringe, wenn eine Figur ausgewählt ist"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punti e anelli quando un pezzo è selezionato"
+            "value" : "Points et anneaux quand une pièce est sélectionnée"
           }
         },
         "he" : {
@@ -1757,20 +1757,20 @@
             "value" : "נקודות וטבעות כשכלי נבחר"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نقاط وحلقات عند تحديد قطعة"
+            "value" : "Punti e anelli quando un pezzo è selezionato"
           }
         }
       }
     },
     "Draw" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Match nul"
+            "value" : "تعادل"
           }
         },
         "de" : {
@@ -1779,10 +1779,10 @@
             "value" : "Remis"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Patta"
+            "value" : "Match nul"
           }
         },
         "he" : {
@@ -1791,20 +1791,20 @@
             "value" : "תיקו"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعادل"
+            "value" : "Patta"
           }
         }
       }
     },
     "Earlier" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus ancien"
+            "value" : "أقدم"
           }
         },
         "de" : {
@@ -1813,10 +1813,10 @@
             "value" : "Früher"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Precedenti"
+            "value" : "Plus ancien"
           }
         },
         "he" : {
@@ -1825,20 +1825,20 @@
             "value" : "קודם"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أقدم"
+            "value" : "Precedenti"
           }
         }
       }
     },
     "End of Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fin de la partie"
+            "value" : "نهاية اللعبة"
           }
         },
         "de" : {
@@ -1847,10 +1847,10 @@
             "value" : "Spielende"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fine della partita"
+            "value" : "Fin de la partie"
           }
         },
         "he" : {
@@ -1859,20 +1859,20 @@
             "value" : "סוף המשחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نهاية اللعبة"
+            "value" : "Fine della partita"
           }
         }
       }
     },
     "Engine" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moteur"
+            "value" : "المحرك"
           }
         },
         "de" : {
@@ -1881,10 +1881,10 @@
             "value" : "Engine"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Motore"
+            "value" : "Moteur"
           }
         },
         "he" : {
@@ -1893,20 +1893,20 @@
             "value" : "מנוע"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المحرك"
+            "value" : "Motore"
           }
         }
       }
     },
     "Evaluation" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Évaluation"
+            "value" : "التقييم"
           }
         },
         "de" : {
@@ -1915,10 +1915,10 @@
             "value" : "Bewertung"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valutazione"
+            "value" : "Évaluation"
           }
         },
         "he" : {
@@ -1927,20 +1927,20 @@
             "value" : "הערכה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "التقييم"
+            "value" : "Valutazione"
           }
         }
       }
     },
     "Evaluation %@" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Évaluation %@"
+            "value" : "التقييم %@"
           }
         },
         "de" : {
@@ -1949,10 +1949,10 @@
             "value" : "Bewertung %@"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valutazione %@"
+            "value" : "Évaluation %@"
           }
         },
         "he" : {
@@ -1961,20 +1961,20 @@
             "value" : "הערכה %@"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "التقييم %@"
+            "value" : "Valutazione %@"
           }
         }
       }
     },
     "Export" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporter"
+            "value" : "تصدير"
           }
         },
         "de" : {
@@ -1983,10 +1983,10 @@
             "value" : "Exportieren"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esporta"
+            "value" : "Exporter"
           }
         },
         "he" : {
@@ -1995,20 +1995,20 @@
             "value" : "ייצוא"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تصدير"
+            "value" : "Esporta"
           }
         }
       }
     },
     "Fifty-move rule" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Règle des cinquante coups"
+            "value" : "قاعدة الخمسين نقلة"
           }
         },
         "de" : {
@@ -2017,10 +2017,10 @@
             "value" : "Fünfzig-Züge-Regel"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regola delle cinquanta mosse"
+            "value" : "Règle des cinquante coups"
           }
         },
         "he" : {
@@ -2029,20 +2029,20 @@
             "value" : "כלל חמישים המהלכים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قاعدة الخمسين نقلة"
+            "value" : "Regola delle cinquanta mosse"
           }
         }
       }
     },
     "Files and ranks on the walnut frame" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colonnes et rangées sur le cadre en noyer"
+            "value" : "الأعمدة والصفوف على إطار الجوز"
           }
         },
         "de" : {
@@ -2051,10 +2051,10 @@
             "value" : "Linien und Reihen auf dem Nussbaumrahmen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colonne e traverse sulla cornice di noce"
+            "value" : "Colonnes et rangées sur le cadre en noyer"
           }
         },
         "he" : {
@@ -2063,20 +2063,20 @@
             "value" : "אותיות ומספרים על מסגרת האגוז"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأعمدة والصفوف على إطار الجوز"
+            "value" : "Colonne e traverse sulla cornice di noce"
           }
         }
       }
     },
     "First player plays" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le premier joueur joue"
+            "value" : "اللاعب الأول يلعب"
           }
         },
         "de" : {
@@ -2085,10 +2085,10 @@
             "value" : "Der erste Spieler spielt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il primo giocatore gioca"
+            "value" : "Le premier joueur joue"
           }
         },
         "he" : {
@@ -2097,20 +2097,20 @@
             "value" : "השחקן הראשון משחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللاعب الأول يلعب"
+            "value" : "Il primo giocatore gioca"
           }
         }
       }
     },
     "Flip Board" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retourner l’échiquier"
+            "value" : "قلب الرقعة"
           }
         },
         "de" : {
@@ -2119,10 +2119,10 @@
             "value" : "Brett drehen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruota la scacchiera"
+            "value" : "Retourner l’échiquier"
           }
         },
         "he" : {
@@ -2131,20 +2131,20 @@
             "value" : "הפוך את הלוח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قلب الرقعة"
+            "value" : "Ruota la scacchiera"
           }
         }
       }
     },
     "Follow the system, or always light or dark" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suivre le système, ou toujours clair ou sombre"
+            "value" : "يتبع النظام، أو فاتح دائمًا أو داكن دائمًا"
           }
         },
         "de" : {
@@ -2153,10 +2153,10 @@
             "value" : "Dem System folgen oder immer hell oder dunkel"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Segui il sistema, oppure sempre chiaro o scuro"
+            "value" : "Suivre le système, ou toujours clair ou sombre"
           }
         },
         "he" : {
@@ -2165,20 +2165,20 @@
             "value" : "לפי המערכת, או תמיד בהיר או כהה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يتبع النظام، أو فاتح دائمًا أو داكن دائمًا"
+            "value" : "Segui il sistema, oppure sempre chiaro o scuro"
           }
         }
       }
     },
     "For other chess apps" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour d’autres apps d’échecs"
+            "value" : "لتطبيقات الشطرنج الأخرى"
           }
         },
         "de" : {
@@ -2187,10 +2187,10 @@
             "value" : "Für andere Schach-Apps"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per altre app di scacchi"
+            "value" : "Pour d’autres apps d’échecs"
           }
         },
         "he" : {
@@ -2199,20 +2199,20 @@
             "value" : "ליישומי שחמט אחרים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لتطبيقات الشطرنج الأخرى"
+            "value" : "Per altre app di scacchi"
           }
         }
       }
     },
     "Forward" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suivant"
+            "value" : "التالي"
           }
         },
         "de" : {
@@ -2221,10 +2221,10 @@
             "value" : "Vorwärts"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avanti"
+            "value" : "Suivant"
           }
         },
         "he" : {
@@ -2233,20 +2233,20 @@
             "value" : "קדימה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "التالي"
+            "value" : "Avanti"
           }
         }
       }
     },
     "Free and open source under the MIT License." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Libre et open source, sous licence MIT."
+            "value" : "مجاني ومفتوح المصدر بموجب رخصة MIT."
           }
         },
         "de" : {
@@ -2255,10 +2255,10 @@
             "value" : "Freie Open-Source-Software unter der MIT-Lizenz."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Libero e open source, con licenza MIT."
+            "value" : "Libre et open source, sous licence MIT."
           }
         },
         "he" : {
@@ -2267,20 +2267,20 @@
             "value" : "חופשי וקוד פתוח, ברישיון MIT."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مجاني ومفتوح المصدر بموجب رخصة MIT."
+            "value" : "Libero e open source, con licenza MIT."
           }
         }
       }
     },
     "Full Engine" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moteur complet"
+            "value" : "المحرك الكامل"
           }
         },
         "de" : {
@@ -2289,10 +2289,10 @@
             "value" : "Volle Engine"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Motore completo"
+            "value" : "Moteur complet"
           }
         },
         "he" : {
@@ -2301,20 +2301,20 @@
             "value" : "מנוע מלא"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المحرك الكامل"
+            "value" : "Motore completo"
           }
         }
       }
     },
     "Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partie"
+            "value" : "اللعبة"
           }
         },
         "de" : {
@@ -2323,10 +2323,10 @@
             "value" : "Partie"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partita"
+            "value" : "Partie"
           }
         },
         "he" : {
@@ -2335,20 +2335,20 @@
             "value" : "משחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللعبة"
+            "value" : "Partita"
           }
         }
       }
     },
     "Games" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parties"
+            "value" : "الألعاب"
           }
         },
         "de" : {
@@ -2357,10 +2357,10 @@
             "value" : "Partien"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partite"
+            "value" : "Parties"
           }
         },
         "he" : {
@@ -2369,20 +2369,20 @@
             "value" : "משחקים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الألعاب"
+            "value" : "Partite"
           }
         }
       }
     },
     "Games exported" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parties exportées"
+            "value" : "تم تصدير الألعاب"
           }
         },
         "de" : {
@@ -2391,10 +2391,10 @@
             "value" : "Partien exportiert"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partite esportate"
+            "value" : "Parties exportées"
           }
         },
         "he" : {
@@ -2403,20 +2403,20 @@
             "value" : "המשחקים יוצאו"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تم تصدير الألعاب"
+            "value" : "Partite esportate"
           }
         }
       }
     },
     "Highlight the last move" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Surligner le dernier coup"
+            "value" : "تمييز آخر نقلة"
           }
         },
         "de" : {
@@ -2425,10 +2425,10 @@
             "value" : "Letzten Zug hervorheben"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evidenzia l’ultima mossa"
+            "value" : "Surligner le dernier coup"
           }
         },
         "he" : {
@@ -2437,20 +2437,20 @@
             "value" : "הדגש את המהלך האחרון"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تمييز آخر نقلة"
+            "value" : "Evidenzia l’ultima mossa"
           }
         }
       }
     },
     "Import" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importer"
+            "value" : "استيراد"
           }
         },
         "de" : {
@@ -2459,10 +2459,10 @@
             "value" : "Importieren"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importa"
+            "value" : "Importer"
           }
         },
         "he" : {
@@ -2471,20 +2471,20 @@
             "value" : "ייבוא"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "استيراد"
+            "value" : "Importa"
           }
         }
       }
     },
     "Insufficient material" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matériel insuffisant"
+            "value" : "مادة غير كافية"
           }
         },
         "de" : {
@@ -2493,10 +2493,10 @@
             "value" : "Ungenügendes Material"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Materiale insufficiente"
+            "value" : "Matériel insuffisant"
           }
         },
         "he" : {
@@ -2505,20 +2505,20 @@
             "value" : "חומר לא מספיק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مادة غير كافية"
+            "value" : "Materiale insufficiente"
           }
         }
       }
     },
     "Keeps the players and the board side" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conserve les joueurs et le côté de l’échiquier"
+            "value" : "يحتفظ باللاعبين وبجهة الرقعة"
           }
         },
         "de" : {
@@ -2527,10 +2527,10 @@
             "value" : "Behält die Spieler und die Brettseite bei"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantiene i giocatori e il lato della scacchiera"
+            "value" : "Conserve les joueurs et le côté de l’échiquier"
           }
         },
         "he" : {
@@ -2539,20 +2539,20 @@
             "value" : "שומר את השחקנים ואת צד הלוח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يحتفظ باللاعبين وبجهة الرقعة"
+            "value" : "Mantiene i giocatori e il lato della scacchiera"
           }
         }
       }
     },
     "Knight" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cavalier"
+            "value" : "حصان"
           }
         },
         "de" : {
@@ -2561,10 +2561,10 @@
             "value" : "Springer"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cavallo"
+            "value" : "Cavalier"
           }
         },
         "he" : {
@@ -2573,20 +2573,20 @@
             "value" : "פרש"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حصان"
+            "value" : "Cavallo"
           }
         }
       }
     },
     "Light" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clair"
+            "value" : "فاتح"
           }
         },
         "de" : {
@@ -2595,10 +2595,10 @@
             "value" : "Hell"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chiaro"
+            "value" : "Clair"
           }
         },
         "he" : {
@@ -2607,20 +2607,20 @@
             "value" : "בהיר"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فاتح"
+            "value" : "Chiaro"
           }
         }
       }
     },
     "Main line" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ligne principale"
+            "value" : "الخط الرئيسي"
           }
         },
         "de" : {
@@ -2629,10 +2629,10 @@
             "value" : "Hauptvariante"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linea principale"
+            "value" : "Ligne principale"
           }
         },
         "he" : {
@@ -2641,20 +2641,20 @@
             "value" : "קו ראשי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الخط الرئيسي"
+            "value" : "Linea principale"
           }
         }
       }
     },
     "Mate" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mat"
+            "value" : "كش مات"
           }
         },
         "de" : {
@@ -2663,10 +2663,10 @@
             "value" : "Matt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matto"
+            "value" : "Mat"
           }
         },
         "he" : {
@@ -2675,20 +2675,20 @@
             "value" : "מט"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "كش مات"
+            "value" : "Matto"
           }
         }
       }
     },
     "Maximum" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Maximum"
+            "value" : "الأقصى"
           }
         },
         "de" : {
@@ -2697,10 +2697,10 @@
             "value" : "Maximum"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Massimo"
+            "value" : "Maximum"
           }
         },
         "he" : {
@@ -2709,20 +2709,20 @@
             "value" : "מקסימום"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأقصى"
+            "value" : "Massimo"
           }
         }
       }
     },
     "More" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus"
+            "value" : "المزيد"
           }
         },
         "de" : {
@@ -2731,10 +2731,10 @@
             "value" : "Mehr"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Altro"
+            "value" : "Plus"
           }
         },
         "he" : {
@@ -2743,20 +2743,20 @@
             "value" : "עוד"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المزيد"
+            "value" : "Altro"
           }
         }
       }
     },
     "More time, stronger play." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plus de temps, un jeu plus fort."
+            "value" : "وقت أطول، لعب أقوى."
           }
         },
         "de" : {
@@ -2765,10 +2765,10 @@
             "value" : "Mehr Zeit, stärkeres Spiel."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Più tempo, gioco più forte."
+            "value" : "Plus de temps, un jeu plus fort."
           }
         },
         "he" : {
@@ -2777,20 +2777,20 @@
             "value" : "יותר זמן, משחק חזק יותר."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "وقت أطول، لعب أقوى."
+            "value" : "Più tempo, gioco più forte."
           }
         }
       }
     },
     "Moves" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coups"
+            "value" : "النقلات"
           }
         },
         "de" : {
@@ -2799,10 +2799,10 @@
             "value" : "Züge"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mosse"
+            "value" : "Coups"
           }
         },
         "he" : {
@@ -2811,20 +2811,20 @@
             "value" : "מהלכים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "النقلات"
+            "value" : "Mosse"
           }
         }
       }
     },
     "Name" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nom"
+            "value" : "الاسم"
           }
         },
         "de" : {
@@ -2833,10 +2833,10 @@
             "value" : "Name"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome"
+            "value" : "Nom"
           }
         },
         "he" : {
@@ -2845,20 +2845,20 @@
             "value" : "שם"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الاسم"
+            "value" : "Nome"
           }
         }
       }
     },
     "New Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouvelle partie"
+            "value" : "لعبة جديدة"
           }
         },
         "de" : {
@@ -2867,10 +2867,10 @@
             "value" : "Neue Partie"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuova partita"
+            "value" : "Nouvelle partie"
           }
         },
         "he" : {
@@ -2879,20 +2879,20 @@
             "value" : "משחק חדש"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لعبة جديدة"
+            "value" : "Nuova partita"
           }
         }
       }
     },
     "No moves yet" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun coup pour l’instant"
+            "value" : "لا نقلات بعد"
           }
         },
         "de" : {
@@ -2901,10 +2901,10 @@
             "value" : "Noch keine Züge"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ancora nessuna mossa"
+            "value" : "Aucun coup pour l’instant"
           }
         },
         "he" : {
@@ -2913,20 +2913,20 @@
             "value" : "אין מהלכים עדיין"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا نقلات بعد"
+            "value" : "Ancora nessuna mossa"
           }
         }
       }
     },
     "OK" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK"
+            "value" : "حسنًا"
           }
         },
         "de" : {
@@ -2935,7 +2935,7 @@
             "value" : "OK"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
@@ -2947,20 +2947,20 @@
             "value" : "אישור"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حسنًا"
+            "value" : "OK"
           }
         }
       }
     },
     "Open" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouverte"
+            "value" : "مفتوحة"
           }
         },
         "de" : {
@@ -2969,10 +2969,10 @@
             "value" : "Offen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aperta"
+            "value" : "Ouverte"
           }
         },
         "he" : {
@@ -2981,20 +2981,20 @@
             "value" : "פתוח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مفتوحة"
+            "value" : "Aperta"
           }
         }
       }
     },
     "Opponent" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adversaire"
+            "value" : "الخصم"
           }
         },
         "de" : {
@@ -3003,10 +3003,10 @@
             "value" : "Gegner"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avversario"
+            "value" : "Adversaire"
           }
         },
         "he" : {
@@ -3015,20 +3015,20 @@
             "value" : "יריב"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الخصم"
+            "value" : "Avversario"
           }
         }
       }
     },
     "Pass and play on this device" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À tour de rôle sur cet appareil"
+            "value" : "اللعب بالتناوب على هذا الجهاز"
           }
         },
         "de" : {
@@ -3037,10 +3037,10 @@
             "value" : "Abwechselnd auf diesem Gerät"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giocate a turno su questo dispositivo"
+            "value" : "À tour de rôle sur cet appareil"
           }
         },
         "he" : {
@@ -3049,20 +3049,20 @@
             "value" : "משחקים לסירוגין במכשיר הזה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللعب بالتناوب على هذا الجهاز"
+            "value" : "Giocate a turno su questo dispositivo"
           }
         }
       }
     },
     "Paste Game or Position" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coller une partie ou une position"
+            "value" : "لصق لعبة أو وضع"
           }
         },
         "de" : {
@@ -3071,10 +3071,10 @@
             "value" : "Partie oder Stellung einsetzen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incolla partita o posizione"
+            "value" : "Coller une partie ou une position"
           }
         },
         "he" : {
@@ -3083,20 +3083,20 @@
             "value" : "הדבק משחק או עמדה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لصق لعبة أو وضع"
+            "value" : "Incolla partita o posizione"
           }
         }
       }
     },
     "Play the Beginner Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jouer contre le débutant"
+            "value" : "العب ضد اللاعب المبتدئ"
           }
         },
         "de" : {
@@ -3105,10 +3105,10 @@
             "value" : "Gegen den Anfänger spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gioca contro il principiante"
+            "value" : "Jouer contre le débutant"
           }
         },
         "he" : {
@@ -3117,20 +3117,20 @@
             "value" : "שחק מול שחקן מתחיל"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العب ضد اللاعب المبتدئ"
+            "value" : "Gioca contro il principiante"
           }
         }
       }
     },
     "Play the Casual Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jouer contre le joueur amateur"
+            "value" : "العب ضد اللاعب الهاوي"
           }
         },
         "de" : {
@@ -3139,10 +3139,10 @@
             "value" : "Gegen den Hobbyspieler spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gioca contro l’occasionale"
+            "value" : "Jouer contre le joueur amateur"
           }
         },
         "he" : {
@@ -3151,20 +3151,20 @@
             "value" : "שחק מול שחקן חובב"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العب ضد اللاعب الهاوي"
+            "value" : "Gioca contro l’occasionale"
           }
         }
       }
     },
     "Play the Club Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jouer contre le joueur de club"
+            "value" : "العب ضد لاعب بمستوى النادي"
           }
         },
         "de" : {
@@ -3173,10 +3173,10 @@
             "value" : "Gegen den Vereinsspieler spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gioca contro il giocatore da circolo"
+            "value" : "Jouer contre le joueur de club"
           }
         },
         "he" : {
@@ -3185,20 +3185,20 @@
             "value" : "שחק מול שחקן מועדון"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العب ضد لاعب بمستوى النادي"
+            "value" : "Gioca contro il giocatore da circolo"
           }
         }
       }
     },
     "Play the Full Engine" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jouer contre le moteur complet"
+            "value" : "العب ضد المحرك الكامل"
           }
         },
         "de" : {
@@ -3207,10 +3207,10 @@
             "value" : "Gegen die volle Engine spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gioca contro il motore completo"
+            "value" : "Jouer contre le moteur complet"
           }
         },
         "he" : {
@@ -3219,20 +3219,20 @@
             "value" : "שחק מול המנוע המלא"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العب ضد المحرك الكامل"
+            "value" : "Gioca contro il motore completo"
           }
         }
       }
     },
     "Play the Strong Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jouer contre le joueur fort"
+            "value" : "العب ضد اللاعب القوي"
           }
         },
         "de" : {
@@ -3241,10 +3241,10 @@
             "value" : "Gegen den starken Spieler spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gioca contro il giocatore forte"
+            "value" : "Jouer contre le joueur fort"
           }
         },
         "he" : {
@@ -3253,20 +3253,20 @@
             "value" : "שחק מול שחקן חזק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "العب ضد اللاعب القوي"
+            "value" : "Gioca contro il giocatore forte"
           }
         }
       }
     },
     "Players" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Joueurs"
+            "value" : "اللاعبون"
           }
         },
         "de" : {
@@ -3275,10 +3275,10 @@
             "value" : "Spieler"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giocatori"
+            "value" : "Joueurs"
           }
         },
         "he" : {
@@ -3287,20 +3287,20 @@
             "value" : "שחקנים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللاعبون"
+            "value" : "Giocatori"
           }
         }
       }
     },
     "Players…" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Joueurs…"
+            "value" : "اللاعبون…"
           }
         },
         "de" : {
@@ -3309,10 +3309,10 @@
             "value" : "Spieler…"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giocatori…"
+            "value" : "Joueurs…"
           }
         },
         "he" : {
@@ -3321,20 +3321,20 @@
             "value" : "שחקנים…"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللاعبون…"
+            "value" : "Giocatori…"
           }
         }
       }
     },
     "Practice Openings" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S’entraîner aux ouvertures"
+            "value" : "تدرّب على الافتتاحيات"
           }
         },
         "de" : {
@@ -3343,10 +3343,10 @@
             "value" : "Eröffnungen üben"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allenati sulle aperture"
+            "value" : "S’entraîner aux ouvertures"
           }
         },
         "he" : {
@@ -3355,20 +3355,20 @@
             "value" : "תרגל פתיחות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تدرّب على الافتتاحيات"
+            "value" : "Allenati sulle aperture"
           }
         }
       }
     },
     "Practicing openings." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entraînement aux ouvertures."
+            "value" : "تدريب على الافتتاحيات."
           }
         },
         "de" : {
@@ -3377,10 +3377,10 @@
             "value" : "Eröffnungstraining."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allenamento sulle aperture."
+            "value" : "Entraînement aux ouvertures."
           }
         },
         "he" : {
@@ -3389,20 +3389,20 @@
             "value" : "תרגול פתיחות."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تدريب على الافتتاحيات."
+            "value" : "Allenamento sulle aperture."
           }
         }
       }
     },
     "Promote to" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Promouvoir en"
+            "value" : "الترقية إلى"
           }
         },
         "de" : {
@@ -3411,10 +3411,10 @@
             "value" : "Umwandeln in"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Promuovi a"
+            "value" : "Promouvoir en"
           }
         },
         "he" : {
@@ -3423,20 +3423,20 @@
             "value" : "הכתרה לכלי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الترقية إلى"
+            "value" : "Promuovi a"
           }
         }
       }
     },
     "Queen" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dame"
+            "value" : "وزير"
           }
         },
         "de" : {
@@ -3445,10 +3445,10 @@
             "value" : "Dame"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regina"
+            "value" : "Dame"
           }
         },
         "he" : {
@@ -3457,20 +3457,20 @@
             "value" : "מלכה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "وزير"
+            "value" : "Regina"
           }
         }
       }
     },
     "Random" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aléatoire"
+            "value" : "عشوائي"
           }
         },
         "de" : {
@@ -3479,10 +3479,10 @@
             "value" : "Zufall"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Casuale"
+            "value" : "Aléatoire"
           }
         },
         "he" : {
@@ -3491,20 +3491,20 @@
             "value" : "אקראי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عشوائي"
+            "value" : "Casuale"
           }
         }
       }
     },
     "Random color" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couleur aléatoire"
+            "value" : "لون عشوائي"
           }
         },
         "de" : {
@@ -3513,10 +3513,10 @@
             "value" : "Zufällige Farbe"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colore casuale"
+            "value" : "Couleur aléatoire"
           }
         },
         "he" : {
@@ -3525,20 +3525,20 @@
             "value" : "צבע אקראי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لون عشوائي"
+            "value" : "Colore casuale"
           }
         }
       }
     },
     "Rarely blunders; needs a real plan" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gaffe rarement ; il faut un vrai plan"
+            "value" : "نادرًا ما يخطئ؛ تحتاج إلى خطة حقيقية لتهزمه"
           }
         },
         "de" : {
@@ -3547,10 +3547,10 @@
             "value" : "Patzt selten; Sie brauchen einen echten Plan"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sbaglia di rado; serve un vero piano"
+            "value" : "Gaffe rarement ; il faut un vrai plan"
           }
         },
         "he" : {
@@ -3559,20 +3559,20 @@
             "value" : "ממעט לטעות; כדי לנצח צריך תוכנית אמיתית"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نادرًا ما يخطئ؛ تحتاج إلى خطة حقيقية لتهزمه"
+            "value" : "Sbaglia di rado; serve un vero piano"
           }
         }
       }
     },
     "Retry" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réessayer"
+            "value" : "إعادة المحاولة"
           }
         },
         "de" : {
@@ -3581,10 +3581,10 @@
             "value" : "Erneut versuchen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riprova"
+            "value" : "Réessayer"
           }
         },
         "he" : {
@@ -3593,20 +3593,20 @@
             "value" : "נסה שוב"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إعادة المحاولة"
+            "value" : "Riprova"
           }
         }
       }
     },
     "Rook" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tour"
+            "value" : "قلعة"
           }
         },
         "de" : {
@@ -3615,10 +3615,10 @@
             "value" : "Turm"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Torre"
+            "value" : "Tour"
           }
         },
         "he" : {
@@ -3627,20 +3627,20 @@
             "value" : "צריח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قلعة"
+            "value" : "Torre"
           }
         }
       }
     },
     "Sees one move ahead, misses threats" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voit un coup d’avance, rate les menaces"
+            "value" : "يرى نقلة واحدة إلى الأمام ويفوّت التهديدات"
           }
         },
         "de" : {
@@ -3649,10 +3649,10 @@
             "value" : "Sieht einen Zug voraus, übersieht Drohungen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vede una mossa avanti, non vede le minacce"
+            "value" : "Voit un coup d’avance, rate les menaces"
           }
         },
         "he" : {
@@ -3661,20 +3661,20 @@
             "value" : "רואה מהלך אחד קדימה, מחמיץ איומים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرى نقلة واحدة إلى الأمام ويفوّت التهديدات"
+            "value" : "Vede una mossa avanti, non vede le minacce"
           }
         }
       }
     },
     "Select All" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tout sélectionner"
+            "value" : "تحديد الكل"
           }
         },
         "de" : {
@@ -3683,10 +3683,10 @@
             "value" : "Alles auswählen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seleziona tutto"
+            "value" : "Tout sélectionner"
           }
         },
         "he" : {
@@ -3695,20 +3695,20 @@
             "value" : "בחר הכול"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تحديد الكل"
+            "value" : "Seleziona tutto"
           }
         }
       }
     },
     "Sensible, but blunders under pressure" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raisonnable, mais gaffe sous la pression"
+            "value" : "منطقي، لكنه يخطئ تحت الضغط"
           }
         },
         "de" : {
@@ -3717,10 +3717,10 @@
             "value" : "Vernünftig, patzt aber unter Druck"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sensato, ma sbaglia sotto pressione"
+            "value" : "Raisonnable, mais gaffe sous la pression"
           }
         },
         "he" : {
@@ -3729,20 +3729,20 @@
             "value" : "הגיוני, אבל טועה תחת לחץ"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منطقي، لكنه يخطئ تحت الضغط"
+            "value" : "Sensato, ma sbaglia sotto pressione"
           }
         }
       }
     },
     "Settings" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages"
+            "value" : "الإعدادات"
           }
         },
         "de" : {
@@ -3751,10 +3751,10 @@
             "value" : "Einstellungen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impostazioni"
+            "value" : "Réglages"
           }
         },
         "he" : {
@@ -3763,20 +3763,20 @@
             "value" : "הגדרות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الإعدادات"
+            "value" : "Impostazioni"
           }
         }
       }
     },
     "Several moves continue from here. Tap an arrow or a line." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plusieurs coups sont possibles ici. Touchez une flèche ou une ligne."
+            "value" : "تتفرّع من هنا عدة نقلات. اضغط على سهم أو سطر."
           }
         },
         "de" : {
@@ -3785,10 +3785,10 @@
             "value" : "Hier gibt es mehrere Fortsetzungen. Tippen Sie auf einen Pfeil oder eine Zeile."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da qui proseguono più mosse. Tocca una freccia o una riga."
+            "value" : "Plusieurs coups sont possibles ici. Touchez une flèche ou une ligne."
           }
         },
         "he" : {
@@ -3797,20 +3797,20 @@
             "value" : "כמה מהלכים ממשיכים מכאן. הקישו על חץ או על שורה."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تتفرّع من هنا عدة نقلات. اضغط على سهم أو سطر."
+            "value" : "Da qui proseguono più mosse. Tocca una freccia o una riga."
           }
         }
       }
     },
     "Share" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Partager"
+            "value" : "مشاركة"
           }
         },
         "de" : {
@@ -3819,10 +3819,10 @@
             "value" : "Teilen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Condividi"
+            "value" : "Partager"
           }
         },
         "he" : {
@@ -3831,20 +3831,20 @@
             "value" : "שיתוף"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مشاركة"
+            "value" : "Condividi"
           }
         }
       }
     },
     "Show Engine" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher le moteur"
+            "value" : "إظهار المحرك"
           }
         },
         "de" : {
@@ -3853,10 +3853,10 @@
             "value" : "Engine anzeigen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra il motore"
+            "value" : "Afficher le moteur"
           }
         },
         "he" : {
@@ -3865,20 +3865,20 @@
             "value" : "הצג מנוע"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إظهار المحرك"
+            "value" : "Mostra il motore"
           }
         }
       }
     },
     "Show coordinates" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les coordonnées"
+            "value" : "إظهار الإحداثيات"
           }
         },
         "de" : {
@@ -3887,10 +3887,10 @@
             "value" : "Koordinaten anzeigen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra le coordinate"
+            "value" : "Afficher les coordonnées"
           }
         },
         "he" : {
@@ -3899,20 +3899,20 @@
             "value" : "הצג קואורדינטות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إظهار الإحداثيات"
+            "value" : "Mostra le coordinate"
           }
         }
       }
     },
     "Show engine statistics" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les statistiques du moteur"
+            "value" : "إظهار إحصاءات المحرك"
           }
         },
         "de" : {
@@ -3921,10 +3921,10 @@
             "value" : "Engine-Statistik anzeigen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra le statistiche del motore"
+            "value" : "Afficher les statistiques du moteur"
           }
         },
         "he" : {
@@ -3933,20 +3933,20 @@
             "value" : "הצג סטטיסטיקות מנוע"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إظهار إحصاءات المحرك"
+            "value" : "Mostra le statistiche del motore"
           }
         }
       }
     },
     "Show legal moves" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les coups légaux"
+            "value" : "إظهار النقلات القانونية"
           }
         },
         "de" : {
@@ -3955,10 +3955,10 @@
             "value" : "Legale Züge anzeigen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra le mosse legali"
+            "value" : "Afficher les coups légaux"
           }
         },
         "he" : {
@@ -3967,20 +3967,20 @@
             "value" : "הצג מהלכים חוקיים"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إظهار النقلات القانونية"
+            "value" : "Mostra le mosse legali"
           }
         }
       }
     },
     "Solid, with the occasional mistake" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solide, avec une erreur de temps en temps"
+            "value" : "ثابت، مع خطأ بين الحين والآخر"
           }
         },
         "de" : {
@@ -3989,10 +3989,10 @@
             "value" : "Solide, mit gelegentlichen Fehlern"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solido, con qualche errore ogni tanto"
+            "value" : "Solide, avec une erreur de temps en temps"
           }
         },
         "he" : {
@@ -4001,20 +4001,20 @@
             "value" : "יציב, עם טעות מדי פעם"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ثابت، مع خطأ بين الحين والآخر"
+            "value" : "Solido, con qualche errore ogni tanto"
           }
         }
       }
     },
     "Something went wrong" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un problème est survenu"
+            "value" : "حدث خطأ ما"
           }
         },
         "de" : {
@@ -4023,10 +4023,10 @@
             "value" : "Etwas ist schiefgelaufen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si è verificato un problema"
+            "value" : "Un problème est survenu"
           }
         },
         "he" : {
@@ -4035,20 +4035,20 @@
             "value" : "משהו השתבש"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حدث خطأ ما"
+            "value" : "Si è verificato un problema"
           }
         }
       }
     },
     "Stalemate" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pat"
+            "value" : "خنق"
           }
         },
         "de" : {
@@ -4057,10 +4057,10 @@
             "value" : "Patt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stallo"
+            "value" : "Pat"
           }
         },
         "he" : {
@@ -4069,20 +4069,20 @@
             "value" : "פט"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "خنق"
+            "value" : "Stallo"
           }
         }
       }
     },
     "Start Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commencer la partie"
+            "value" : "ابدأ اللعبة"
           }
         },
         "de" : {
@@ -4091,10 +4091,10 @@
             "value" : "Partie beginnen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inizia la partita"
+            "value" : "Commencer la partie"
           }
         },
         "he" : {
@@ -4103,20 +4103,20 @@
             "value" : "התחל משחק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ابدأ اللعبة"
+            "value" : "Inizia la partita"
           }
         }
       }
     },
     "Start of Game" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Début de la partie"
+            "value" : "بداية اللعبة"
           }
         },
         "de" : {
@@ -4125,10 +4125,10 @@
             "value" : "Spielanfang"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inizio della partita"
+            "value" : "Début de la partie"
           }
         },
         "he" : {
@@ -4137,20 +4137,54 @@
             "value" : "תחילת המשחק"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizio della partita"
+          }
+        }
+      }
+    },
+    "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings." : {
+      "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بداية اللعبة"
+            "value" : "أرقام القوة تقديرات على مقياس UCI_Elo الخاص بمحرك Stockfish، وليست تصنيفات FIDE."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stärkeangaben sind Schätzwerte auf der UCI_Elo-Skala von Stockfish, keine FIDE-Wertungszahlen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les chiffres de force sont des estimations sur l’échelle UCI_Elo de Stockfish, pas des classements FIDE."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נתוני העוצמה הם הערכות בסולם UCI_Elo של Stockfish, ולא דירוגי FIDE."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cifre di forza sono stime sulla scala UCI_Elo di Stockfish, non punteggi FIDE."
           }
         }
       }
     },
     "Strong" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fort"
+            "value" : "قوي"
           }
         },
         "de" : {
@@ -4159,10 +4193,10 @@
             "value" : "Stark"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forte"
+            "value" : "Fort"
           }
         },
         "he" : {
@@ -4171,20 +4205,20 @@
             "value" : "חזק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قوي"
+            "value" : "Forte"
           }
         }
       }
     },
     "Strong Player" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Joueur fort"
+            "value" : "لاعب قوي"
           }
         },
         "de" : {
@@ -4193,10 +4227,10 @@
             "value" : "Starker Spieler"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forte"
+            "value" : "Joueur fort"
           }
         },
         "he" : {
@@ -4205,20 +4239,20 @@
             "value" : "שחקן חזק"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لاعب قوي"
+            "value" : "Forte"
           }
         }
       }
     },
     "System" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Système"
+            "value" : "النظام"
           }
         },
         "de" : {
@@ -4227,10 +4261,10 @@
             "value" : "System"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sistema"
+            "value" : "Système"
           }
         },
         "he" : {
@@ -4239,20 +4273,20 @@
             "value" : "מערכת"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "النظام"
+            "value" : "Sistema"
           }
         }
       }
     },
     "Take turns on this Mac" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À tour de rôle sur ce Mac"
+            "value" : "اللعب بالتناوب على هذا الـ Mac"
           }
         },
         "de" : {
@@ -4261,10 +4295,10 @@
             "value" : "Abwechselnd an diesem Mac"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giocate a turno su questo Mac"
+            "value" : "À tour de rôle sur ce Mac"
           }
         },
         "he" : {
@@ -4273,20 +4307,20 @@
             "value" : "משחקים לסירוגין ב-Mac הזה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اللعب بالتناوب على هذا الـ Mac"
+            "value" : "Giocate a turno su questo Mac"
           }
         }
       }
     },
     "The full engine, no handicap" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le moteur complet, sans handicap"
+            "value" : "المحرك الكامل، دون أي تقييد"
           }
         },
         "de" : {
@@ -4295,10 +4329,10 @@
             "value" : "Die volle Engine, ohne Handicap"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il motore completo, senza handicap"
+            "value" : "Le moteur complet, sans handicap"
           }
         },
         "he" : {
@@ -4307,20 +4341,20 @@
             "value" : "המנוע המלא, ללא הגבלות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المحرك الكامل، دون أي تقييد"
+            "value" : "Il motore completo, senza handicap"
           }
         }
       }
     },
     "The licenses below are in English." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les licences ci-dessous sont en anglais."
+            "value" : "التراخيص أدناه باللغة الإنجليزية."
           }
         },
         "de" : {
@@ -4329,10 +4363,10 @@
             "value" : "Die folgenden Lizenzen sind auf Englisch."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le licenze qui sotto sono in inglese."
+            "value" : "Les licences ci-dessous sont en anglais."
           }
         },
         "he" : {
@@ -4341,20 +4375,20 @@
             "value" : "הרישיונות שלהלן באנגלית."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "التراخيص أدناه باللغة الإنجليزية."
+            "value" : "Le licenze qui sotto sono in inglese."
           }
         }
       }
     },
     "The position is equal" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La position est égale"
+            "value" : "الوضع متكافئ"
           }
         },
         "de" : {
@@ -4363,10 +4397,10 @@
             "value" : "Die Stellung ist ausgeglichen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La posizione è pari"
+            "value" : "La position est égale"
           }
         },
         "he" : {
@@ -4375,20 +4409,20 @@
             "value" : "העמדה שוויונית"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الوضع متكافئ"
+            "value" : "La posizione è pari"
           }
         }
       }
     },
     "Theme" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thème"
+            "value" : "السمة"
           }
         },
         "de" : {
@@ -4397,10 +4431,10 @@
             "value" : "Design"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tema"
+            "value" : "Thème"
           }
         },
         "he" : {
@@ -4409,20 +4443,20 @@
             "value" : "ערכת נושא"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "السمة"
+            "value" : "Tema"
           }
         }
       }
     },
     "Thinking time" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Temps de réflexion"
+            "value" : "وقت التفكير"
           }
         },
         "de" : {
@@ -4431,10 +4465,10 @@
             "value" : "Bedenkzeit"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tempo di riflessione"
+            "value" : "Temps de réflexion"
           }
         },
         "he" : {
@@ -4443,20 +4477,20 @@
             "value" : "זמן חשיבה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "وقت التفكير"
+            "value" : "Tempo di riflessione"
           }
         }
       }
     },
     "This game has changes that could not be saved." : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette partie contient des modifications qui n’ont pas pu être enregistrées."
+            "value" : "في هذه اللعبة تغييرات تعذّر حفظها."
           }
         },
         "de" : {
@@ -4465,10 +4499,10 @@
             "value" : "Diese Partie hat Änderungen, die nicht gesichert werden konnten."
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa partita ha modifiche che non è stato possibile salvare."
+            "value" : "Cette partie contient des modifications qui n’ont pas pu être enregistrées."
           }
         },
         "he" : {
@@ -4477,20 +4511,20 @@
             "value" : "במשחק הזה יש שינויים שלא ניתן היה לשמור."
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "في هذه اللعبة تغييرات تعذّر حفظها."
+            "value" : "Questa partita ha modifiche che non è stato possibile salvare."
           }
         }
       }
     },
     "Threefold repetition" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triple répétition"
+            "value" : "تكرار ثلاثي"
           }
         },
         "de" : {
@@ -4499,10 +4533,10 @@
             "value" : "Dreifache Stellungswiederholung"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triplice ripetizione"
+            "value" : "Triple répétition"
           }
         },
         "he" : {
@@ -4511,20 +4545,20 @@
             "value" : "חזרה משולשת"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تكرار ثلاثي"
+            "value" : "Triplice ripetizione"
           }
         }
       }
     },
     "Tints the two squares of the move just played" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colore les deux cases du coup qui vient d’être joué"
+            "value" : "يلوّن المربعين الخاصين بالنقلة التي لُعبت للتو"
           }
         },
         "de" : {
@@ -4533,10 +4567,10 @@
             "value" : "Färbt die beiden Felder des soeben gespielten Zugs"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Colora le due caselle della mossa appena giocata"
+            "value" : "Colore les deux cases du coup qui vient d’être joué"
           }
         },
         "he" : {
@@ -4545,20 +4579,20 @@
             "value" : "צובע את שתי המשבצות של המהלך שבוצע זה עתה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يلوّن المربعين الخاصين بالنقلة التي لُعبت للتو"
+            "value" : "Colora le due caselle della mossa appena giocata"
           }
         }
       }
     },
     "Today" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd’hui"
+            "value" : "اليوم"
           }
         },
         "de" : {
@@ -4567,10 +4601,10 @@
             "value" : "Heute"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oggi"
+            "value" : "Aujourd’hui"
           }
         },
         "he" : {
@@ -4579,20 +4613,20 @@
             "value" : "היום"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اليوم"
+            "value" : "Oggi"
           }
         }
       }
     },
     "Two Boards" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deux échiquiers"
+            "value" : "رقعتان"
           }
         },
         "de" : {
@@ -4601,10 +4635,10 @@
             "value" : "Zwei Bretter"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Due scacchiere"
+            "value" : "Deux échiquiers"
           }
         },
         "he" : {
@@ -4613,20 +4647,20 @@
             "value" : "שני לוחות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "رقعتان"
+            "value" : "Due scacchiere"
           }
         }
       }
     },
     "Undo" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annuler"
+            "value" : "تراجع"
           }
         },
         "de" : {
@@ -4635,10 +4669,10 @@
             "value" : "Rückgängig"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulla"
+            "value" : "Annuler"
           }
         },
         "he" : {
@@ -4647,20 +4681,20 @@
             "value" : "בטל"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تراجع"
+            "value" : "Annulla"
           }
         }
       }
     },
     "Variation" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variante"
+            "value" : "تفرّع"
           }
         },
         "de" : {
@@ -4669,7 +4703,7 @@
             "value" : "Variante"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Variante"
@@ -4681,20 +4715,20 @@
             "value" : "וריאציה"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تفرّع"
+            "value" : "Variante"
           }
         }
       }
     },
     "Version %@" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Version %@"
+            "value" : "الإصدار %@"
           }
         },
         "de" : {
@@ -4703,10 +4737,10 @@
             "value" : "Version %@"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Versione %@"
+            "value" : "Version %@"
           }
         },
         "he" : {
@@ -4715,20 +4749,20 @@
             "value" : "גרסה %@"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الإصدار %@"
+            "value" : "Versione %@"
           }
         }
       }
     },
     "Version, credits and licenses" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Version, remerciements et licences"
+            "value" : "الإصدار والشكر والتراخيص"
           }
         },
         "de" : {
@@ -4737,10 +4771,10 @@
             "value" : "Version, Danksagung und Lizenzen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Versione, riconoscimenti e licenze"
+            "value" : "Version, remerciements et licences"
           }
         },
         "he" : {
@@ -4749,20 +4783,20 @@
             "value" : "גרסה, קרדיטים ורישיונות"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الإصدار والشكر والتراخيص"
+            "value" : "Versione, riconoscimenti e licenze"
           }
         }
       }
     },
     "White" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blancs"
+            "value" : "الأبيض"
           }
         },
         "de" : {
@@ -4771,10 +4805,10 @@
             "value" : "Weiss"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bianco"
+            "value" : "Blancs"
           }
         },
         "he" : {
@@ -4783,20 +4817,20 @@
             "value" : "לבן"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأبيض"
+            "value" : "Bianco"
           }
         }
       }
     },
     "White has a forced mate" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Blancs ont un mat forcé"
+            "value" : "للأبيض كش مات إجباري"
           }
         },
         "de" : {
@@ -4805,10 +4839,10 @@
             "value" : "Weiss hat ein erzwungenes Matt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Bianco ha un matto forzato"
+            "value" : "Les Blancs ont un mat forcé"
           }
         },
         "he" : {
@@ -4817,20 +4851,20 @@
             "value" : "ללבן יש מט כפוי"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "للأبيض كش مات إجباري"
+            "value" : "Il Bianco ha un matto forzato"
           }
         }
       }
     },
     "White is better" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Blancs sont mieux"
+            "value" : "الأبيض أفضل"
           }
         },
         "de" : {
@@ -4839,10 +4873,10 @@
             "value" : "Weiss steht besser"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Bianco è in vantaggio"
+            "value" : "Les Blancs sont mieux"
           }
         },
         "he" : {
@@ -4851,20 +4885,20 @@
             "value" : "לבן עדיף"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأبيض أفضل"
+            "value" : "Il Bianco è in vantaggio"
           }
         }
       }
     },
     "White is slightly better" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Blancs sont un peu mieux"
+            "value" : "الأبيض أفضل قليلًا"
           }
         },
         "de" : {
@@ -4873,10 +4907,10 @@
             "value" : "Weiss steht etwas besser"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Bianco è in lieve vantaggio"
+            "value" : "Les Blancs sont un peu mieux"
           }
         },
         "he" : {
@@ -4885,20 +4919,20 @@
             "value" : "לבן עדיף במעט"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأبيض أفضل قليلًا"
+            "value" : "Il Bianco è in lieve vantaggio"
           }
         }
       }
     },
     "White is winning" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Blancs gagnent"
+            "value" : "الأبيض رابح"
           }
         },
         "de" : {
@@ -4907,10 +4941,10 @@
             "value" : "Weiss steht auf Gewinn"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Bianco sta vincendo"
+            "value" : "Les Blancs gagnent"
           }
         },
         "he" : {
@@ -4919,20 +4953,20 @@
             "value" : "לבן מנצח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأبيض رابح"
+            "value" : "Il Bianco sta vincendo"
           }
         }
       }
     },
     "White wins" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les Blancs gagnent"
+            "value" : "الأبيض يفوز"
           }
         },
         "de" : {
@@ -4941,10 +4975,10 @@
             "value" : "Weiss gewinnt"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vince il Bianco"
+            "value" : "Les Blancs gagnent"
           }
         },
         "he" : {
@@ -4953,20 +4987,20 @@
             "value" : "לבן מנצח"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الأبيض يفوز"
+            "value" : "Vince il Bianco"
           }
         }
       }
     },
     "Yesterday" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hier"
+            "value" : "أمس"
           }
         },
         "de" : {
@@ -4975,10 +5009,10 @@
             "value" : "Gestern"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ieri"
+            "value" : "Hier"
           }
         },
         "he" : {
@@ -4987,20 +5021,20 @@
             "value" : "אתמול"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أمس"
+            "value" : "Ieri"
           }
         }
       }
     },
     "You" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous"
+            "value" : "أنت"
           }
         },
         "de" : {
@@ -5009,10 +5043,10 @@
             "value" : "Sie"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu"
+            "value" : "Vous"
           }
         },
         "he" : {
@@ -5021,20 +5055,20 @@
             "value" : "אני"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أنت"
+            "value" : "Tu"
           }
         }
       }
     },
     "You play" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous jouez"
+            "value" : "لونك"
           }
         },
         "de" : {
@@ -5043,10 +5077,10 @@
             "value" : "Sie spielen"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giochi con"
+            "value" : "Vous jouez"
           }
         },
         "he" : {
@@ -5055,20 +5089,20 @@
             "value" : "הצד שלך"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لونك"
+            "value" : "Giochi con"
           }
         }
       }
     },
     "Your name" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre nom"
+            "value" : "اسمك"
           }
         },
         "de" : {
@@ -5077,10 +5111,10 @@
             "value" : "Ihr Name"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo nome"
+            "value" : "Votre nom"
           }
         },
         "he" : {
@@ -5089,20 +5123,20 @@
             "value" : "השם שלך"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسمك"
+            "value" : "Il tuo nome"
           }
         }
       }
     },
     "about 1350" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "environ 1350"
+            "value" : "نحو 1350"
           }
         },
         "de" : {
@@ -5111,10 +5145,10 @@
             "value" : "etwa 1350"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "circa 1350"
+            "value" : "environ 1350"
           }
         },
         "he" : {
@@ -5123,20 +5157,20 @@
             "value" : "כ-1350"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نحو 1350"
+            "value" : "circa 1350"
           }
         }
       }
     },
     "about 1600" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "environ 1600"
+            "value" : "نحو 1600"
           }
         },
         "de" : {
@@ -5145,10 +5179,10 @@
             "value" : "etwa 1600"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "circa 1600"
+            "value" : "environ 1600"
           }
         },
         "he" : {
@@ -5157,20 +5191,20 @@
             "value" : "כ-1600"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نحو 1600"
+            "value" : "circa 1600"
           }
         }
       }
     },
     "about 2350" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "environ 2350"
+            "value" : "نحو 2350"
           }
         },
         "de" : {
@@ -5179,10 +5213,10 @@
             "value" : "etwa 2350"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "circa 2350"
+            "value" : "environ 2350"
           }
         },
         "he" : {
@@ -5191,20 +5225,20 @@
             "value" : "כ-2350"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نحو 2350"
+            "value" : "circa 2350"
           }
         }
       }
     },
     "about 550" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "environ 550"
+            "value" : "نحو 550"
           }
         },
         "de" : {
@@ -5213,10 +5247,10 @@
             "value" : "etwa 550"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "circa 550"
+            "value" : "environ 550"
           }
         },
         "he" : {
@@ -5225,20 +5259,20 @@
             "value" : "כ-550"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نحو 550"
+            "value" : "circa 550"
           }
         }
       }
     },
     "about 950" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "environ 950"
+            "value" : "نحو 950"
           }
         },
         "de" : {
@@ -5247,10 +5281,10 @@
             "value" : "etwa 950"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "circa 950"
+            "value" : "environ 950"
           }
         },
         "he" : {
@@ -5259,20 +5293,20 @@
             "value" : "כ-950"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نحو 950"
+            "value" : "circa 950"
           }
         }
       }
     },
     "thinking…" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "réflexion…"
+            "value" : "يفكر…"
           }
         },
         "de" : {
@@ -5281,10 +5315,10 @@
             "value" : "denkt nach…"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "sta pensando…"
+            "value" : "réflexion…"
           }
         },
         "he" : {
@@ -5293,20 +5327,20 @@
             "value" : "חושב…"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يفكر…"
+            "value" : "sta pensando…"
           }
         }
       }
     },
     "to move" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "à jouer"
+            "value" : "عليه الدور"
           }
         },
         "de" : {
@@ -5315,10 +5349,10 @@
             "value" : "am Zug"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "di turno"
+            "value" : "à jouer"
           }
         },
         "he" : {
@@ -5327,20 +5361,20 @@
             "value" : "בתור"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عليه الدور"
+            "value" : "di turno"
           }
         }
       }
     },
     "your move" : {
       "localizations" : {
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "à vous de jouer"
+            "value" : "دورك"
           }
         },
         "de" : {
@@ -5349,10 +5383,10 @@
             "value" : "Sie sind am Zug"
           }
         },
-        "it" : {
+        "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tocca a te"
+            "value" : "à vous de jouer"
           }
         },
         "he" : {
@@ -5361,10 +5395,10 @@
             "value" : "תורך"
           }
         },
-        "ar" : {
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "دورك"
+            "value" : "tocca a te"
           }
         }
       }

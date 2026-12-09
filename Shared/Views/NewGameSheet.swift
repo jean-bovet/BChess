@@ -108,6 +108,14 @@ struct NewGameSheet: View {
             ForEach(NewGame.Opponent.allCases, id: \.self) { opponent in
                 row(opponent, tileSize: tileSize)
             }
+            Text(NewGame.Opponent.strengthNote)
+                .font(.caption)
+                .foregroundStyle(Walnut.textSecondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .accessibilityIdentifier("new-game-strength-note")
         }
     }
 

@@ -97,6 +97,7 @@ struct LocalizationTests {
                 #expect(opponent.elo == nil)
             }
         }
+        try check(NewGame.Opponent.strengthNote, is: Self.strengthNoteKey, language)
         let play: [(NewGame.Opponent, String)] = [
             (.friend, "Start Game"), (.beginner, "Play the Beginner Player"), (.casual, "Play the Casual Player"),
             (.club, "Play the Club Player"), (.strong, "Play the Strong Player"), (.maximum, "Play the Full Engine"),
@@ -104,6 +105,23 @@ struct LocalizationTests {
         for (opponent, key) in play {
             try check(opponent.playLabel, is: key, language)
         }
+    }
+
+    static let strengthNoteKey = "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings."
+
+    /// The note names the scale in every language, in Latin letters, with no digit, parenthesis or direction control.
+    @Test(arguments: ["en"] + languages)
+    func strengthNoteNamesTheScaleInEveryLanguage(_ language: String) {
+        let text = Self.localized(NewGame.Opponent.strengthNote, language)
+        for name in ["Stockfish", "UCI_Elo", "FIDE"] {
+            #expect(text.contains(name), "\(language): \"\(text)\" lacks \(name)")
+        }
+        let forbidden = CharacterSet(charactersIn: "()")
+            .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}"))
+            .union(CharacterSet(charactersIn: "\u{200E}\u{200F}"))
+            .union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
+        #expect(text.rangeOfCharacter(from: forbidden) == nil, "\(language): parenthesis or direction control in \"\(text)\"")
+        #expect(text.rangeOfCharacter(from: .decimalDigits) == nil, "\(language): digit in \"\(text)\"")
     }
 
     @Test(arguments: languages)
