@@ -43,6 +43,8 @@ blindness). Maximum is the full engine and keeps the figure of the table below (
 | Strong | 1624 +/- 40 | about 1600 | 1700 | {5, 8, 0.0} | Stockfish UCI_Elo 1700: 109/17/174 |
 | Maximum | 2364 +/- 36 | about 2350 | 1950 | the full search | Stockfish, 10+0.1 (ENGINE-3 search step 13) |
 
+The sheet shows each level's Label, with a note under the list that names the scale (Stockfish's UCI_Elo) and says the figures are estimates, not FIDE ratings.
+
 - **The chain.** Club and Strong are Stockfish performances. Each had a probe first: Club 40 games at 1400 (40+0.4,
   1347 +/- 88), Strong 20 games at 1700 (60+1, 1665 +/- 164, which also timed its moves). Casual is Club plus the self-play difference, Beginner is Casual plus its difference, and each
   step adds its error in quadrature (the figures above include it). Stockfish cannot play below 1320, so the two lowest levels

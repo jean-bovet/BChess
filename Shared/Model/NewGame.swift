@@ -43,7 +43,8 @@ nonisolated struct NewGame: Equatable, Sendable {
             }
         }
 
-        /// The measured strength on Stockfish's UCI_Elo scale, to the nearest 50 (docs/elo.md), nil for a friend.
+        /// The measured strength on Stockfish's UCI_Elo scale, to the nearest 50 (docs/elo.md), nil for a friend; the sheet
+        /// says so in `strengthNote`.
         /// The digits are part of the text and stay Western in every language (D1).
         var elo: LocalizedStringResource? {
             switch self {
@@ -55,6 +56,9 @@ nonisolated struct NewGame: Equatable, Sendable {
             case .maximum: return "about 2350"
             }
         }
+
+        /// The note under the ladder: which scale the figures of `elo` are on.
+        static let strengthNote: LocalizedStringResource = "Strength figures are estimates on Stockfish's UCI_Elo scale, not FIDE ratings."
 
         /// The image of the row's tile, from the pieces of the board.
         var pieceImage: String {

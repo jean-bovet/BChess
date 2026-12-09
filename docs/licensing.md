@@ -30,7 +30,7 @@ Ours = written for BChess. OK = third party, terms met. Risk = needs a fix or an
 | Colours, `*.colorset` | Numbers, ours | Yes | Ours | None |
 | `Dependencies/gtest`, `BChessTests/Helper/gtest-all.cc` | Google Test, BSD-3, `LICENSE` and headers kept; compiled into `BChessTests` only. `build-aux/`, `m4/` and `configure` carry GPL autotools files, source only and never compiled | No | OK | None |
 | `BChessTests` fixtures | FEN and PGN positions, perft numbers (published facts) | No | Ours | None |
-| `scripts/elo-match.sh` | Downloads fastchess, Stockfish and a book into git-ignored `.elo/`; nothing redistributed. Stockfish is a measuring tool; its name is not in the UI, strings or listing | No | OK | None |
+| `scripts/elo-match.sh` | Downloads fastchess, Stockfish and a book into git-ignored `.elo/`; nothing redistributed. Stockfish is a measuring tool; nothing of it is redistributed. Its name appears once in the app, in the New Game sheet's note that names the scale the strength figures were measured on (a factual reference: no logo, no code, no endorsement claim), and not in the App Store listing | No | OK | None |
 | `planning/assets/*` | Our mock-ups, scripts and patches; one link to Google Fonts in a review page | No | Ours | None |
 | `.claude/skills/*` | Our tooling | No | Ours | None |
 | App Store screenshots and previews | Not tracked (`AppStore/*.json` hold layouts only); phones drawn in CSS, headlines in the system font. They still show the earlier art until retaken | Listing | OK | Owed follow-up |
