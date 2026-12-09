@@ -68,7 +68,7 @@ final class BChessUITests: XCTestCase {
     private func scrollClear(_ field: XCUIElement, in app: XCUIApplication) {
         let top = settledFrame(app.buttons["Cancel"]).maxY
         let start = settledFrame(app.buttons["new-game-start"])
-        let bottom = start.minY - 8
+        let bottom = start.minY - 4
         func isClear() -> Bool {
             let frame = settledFrame(field)
             return frame.minY >= top && frame.maxY <= bottom
@@ -78,7 +78,7 @@ final class BChessUITests: XCTestCase {
             let frame = field.frame
             if frame.minY < top { break }
             let fromY = start.minY - 24
-            let toY = max(top + 12, fromY - (frame.maxY - bottom + 12))
+            let toY = max(top + 12, fromY - max(60, frame.maxY - bottom + 12))
             let x = start.minX - 8
             let origin = app.coordinate(withNormalizedOffset: .zero)
             origin.withOffset(CGVector(dx: x, dy: fromY))
@@ -121,8 +121,10 @@ final class BChessUITests: XCTestCase {
         openNewGame(app)
         XCTAssertTrue(app.buttons["new-game-opponent-club"].isSelected, "the fresh library starts on Club")
         app.buttons["new-game-opponent-maximum"].tap()
-        app.buttons["30 s"].tap()
-        app.buttons["Black"].tap()
+        for label in ["30 s", "Black"] {
+            scrollClear(app.buttons[label], in: app)
+            app.buttons[label].tap()
+        }
         replaceText(in: app.textFields["new-game-first-name"], with: "Ann", app: app)
         app.buttons["new-game-start"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["board"].waitForExistence(timeout: 10))
