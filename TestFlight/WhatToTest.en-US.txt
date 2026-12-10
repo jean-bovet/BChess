@@ -1,7 +1,3 @@
-- Simpler More menu (the ... button) on iPhone and iPad: it is now in short groups, and copy, export and paste are together under Share.
+- New Game: a short note under the list of computer opponents now says that their strength figures are estimates on Stockfish's scale, not FIDE ratings. On iPhone, iPad and Mac, in every language of the app.
 
-- The Moves button below the board is gone, so the moves use the full width. Open the full move list from More > All Moves (it shows the number of variations when there are any). On iPad in landscape the move list stays in the sidebar.
-
-- New Game now lives only in the More menu; the Games list no longer has its own New Game button.
-
-Please verify: every item of the More menu and of Share works (Copy Position, Copy Game, both exports, Paste), All Moves opens the move list, and New Game from the More menu still starts a game, on iPhone and iPad. The Mac is unchanged.
+Please verify: the note appears under the opponents in the New Game sheet on iPhone, iPad and Mac, reads well in your language, and the sheet still scrolls so that every opponent, the thinking time and the side choice can be reached above the Start button.
