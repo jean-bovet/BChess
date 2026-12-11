@@ -11,7 +11,8 @@
 #                   pt, 2x = 2064 x 2752, the App Store's iPad 13" size) renders every card into previews/ipad/ipad/
 #                   (the iPhone gallery stays untouched); anything else exits 2
 #   --only PATTERN  comma-separated substrings of scenario names or slugs; renders just those and imports
-#                   them over the existing previews/ (the check still covers every scenario)
+#                   them over the existing previews/, then the partial check judges those scenarios only (so it passes
+#                   in a fresh worktree); a run without --only ends with the full check
 #   --lang LIST     comma-separated languages (en, fr, de, it, he, ar; default en): one test run per language on the one build and
 #                   lease, with -testLanguage <lang> -testRegion <region> (en US, fr FR, de DE, it IT, he IL, ar SA). English imports as
 #                   always (and is checked); another language imports its PNGs into <gallery>/<platform>/<lang>/ (where
@@ -293,7 +294,8 @@ for lang in "${LANG_LIST[@]}"; do
     python3 scripts/preview-gallery.py --import "$WORK/png-$lang" --lang "$lang"
   fi
 done
-if [[ $CHECK_ENGLISH == 1 ]]; then python3 scripts/preview-gallery.py --check; fi
+# An --only run ends with the partial check (its scenarios only: it passes in a fresh worktree), a full run with the full one
+if [[ $CHECK_ENGLISH == 1 ]]; then python3 scripts/preview-gallery.py --check ${ONLY:+--only "$ONLY"}; fi
 rm -f "$LOG"
 [[ $POOL == 1 ]] && BOOT_LABEL=lease || BOOT_LABEL=boot
 echo "timings: $BOOT_LABEL $(elapsed "$T0" "$T_BOOT"), build $(elapsed "$T_BOOT" "$T_BUILD"), test $(elapsed "$T_BUILD" "$T_TEST"), total $(elapsed "$T0" "$(now)")"

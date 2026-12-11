@@ -197,6 +197,7 @@ pool_run() {
     gallery --no-open; local status=$?
     expect pool_run "exits zero" [ "$status" = 0 ]
     expect pool_run "reached CHECK OK" grep -q "CHECK OK" "$T/out.log"
+    expect pool_run "a full run runs the full check" grep -qx -- "--check" "$T/pg.log"
     expect pool_run "leased an iphone for its own process" called "simpool acquire --spec iphone --pid "
     expect pool_run "built under buildlock on the DerivedData folder" called "buildlock --folder $T/dd --log .* -- xcodebuild build-for-testing"
     expect pool_run "tested under buildlock without a build slot" called "buildlock --folder $T/dd --log .* --no-slot -- xcodebuild test-without-building"
@@ -362,7 +363,7 @@ pool_languages() {   # --lang: one lease and one build, a test run and an import
     expect pool_languages "en,fr exits zero" [ "$status" = 0 ]
     expect pool_languages "English run in the US region" called "xcodebuild test-without-building .*-testLanguage en -testRegion US "
     expect pool_languages "English imported without --lang" grep -q -- "--import [^ ]* --partial$" "$T/pg.log"
-    expect pool_languages "English is checked" grep -q -- "^--check$" "$T/pg.log"
+    expect pool_languages "English is checked, the partial check of the run's scenarios" grep -qx -- "--check --only x" "$T/pg.log"
     expect pool_languages "reached CHECK OK" grep -q "CHECK OK" "$T/out.log"
     # Refusals: before any lease or build
     local bad
@@ -551,6 +552,53 @@ partial_counts() {   # a partial import says how many cards it rendered and how 
     mkdir -p "$T/fr"; cp "$T/all/alpha.png" "$T/all/manifest.json" "$T/fr/"
     $PAGE --import "$T/fr" --lang fr > "$T/lang.log" 2>&1
     expect partial_counts "a language import prints no such suffix" bash -c '! grep -q "kept from earlier imports" "$0"' "$T/lang.log"
+    cd "$ROOT" || return; rm -rf "$T"
+}
+
+partial_check() {   # --check --only PATTERN [--platform P]: judges only the run's scenarios, so a fresh gallery passes
+    page_setup
+    cd "$TREE" || return
+    fake_run "$T/all" "alpha-one:" "beta:" "gamma:duo-inner" "alpha-wide:duo-inner"
+    # A fresh worktree: the run rendered alpha-one and alpha-wide only, its manifest lists every card
+    mkdir -p "$T/one"; cp "$T/all/alpha-"* "$T/all/manifest.json" "$T/one/"
+    $PAGE --import "$T/one" --partial > "$T/out.log" 2>&1
+    $PAGE --check > "$T/check.log" 2>&1; local status=$?
+    expect partial_check "the full check fails on the cards never rendered" [ "$status" != 0 ]
+    expect partial_check "and names them" grep -q "missing: iphone/beta.png" "$T/check.log"
+    $PAGE --check --only alpha > "$T/check.log" 2>&1; status=$?
+    expect partial_check "the partial check passes" [ "$status" = 0 ]
+    expect partial_check "it prints the partial line with the count of its cards" grep -qx "CHECK OK \[en\] (partial): 2 cards, light and dark complete and correctly lit" "$T/check.log"
+    $PAGE --check --only " Alpha-One , zzz" > "$T/check.log" 2>&1; status=$?
+    expect partial_check "the pattern matches as the snapshot test does (comma-separated, trimmed, any case)" grep -qx "CHECK OK \[en\] (partial): 1 cards, light and dark complete and correctly lit" "$T/check.log"
+    $PAGE --check --only alpha --platform duo-inner > "$T/check.log" 2>&1; status=$?
+    expect partial_check "--platform narrows it to one platform" grep -qx "CHECK OK \[en\] (partial): 1 cards, light and dark complete and correctly lit" "$T/check.log"
+    $PAGE --check --platform duo-inner > "$T/check.log" 2>&1; status=$?
+    expect partial_check "--platform alone judges that platform, gamma missing" grep -q "missing: duo-inner/gamma.png" "$T/check.log"
+    expect partial_check "and only it" bash -c '! grep -q "iphone/" "$0"' "$T/check.log"
+    $PAGE --check --only zzz > "$T/check.log" 2>&1; status=$?
+    expect partial_check "a pattern that matches nothing fails" [ "$status" != 0 ]
+    expect partial_check "and says so" grep -q "no scenario matches zzz" "$T/check.log"
+    # Every rule still applies to the selected cards
+    cp previews/iphone/alpha-one.png previews/iphone/alpha-one.dark.png
+    $PAGE --check --only alpha-one > "$T/check.log" 2>&1; status=$?
+    expect partial_check "a selected card is still judged (dark identical to light)" grep -q "dark identical to light: alpha-one" "$T/check.log"
+    expect partial_check "and fails" [ "$status" != 0 ]
+    expect partial_check "a failed partial check says partial" grep -q "^CHECK FAILED \[en\] (partial)" "$T/check.log"
+    cp "$T/all/alpha-one.dark.png" previews/iphone/
+    # A selected card's stray image (an image of a skipped card) is reported; another card's is not judged
+    flag previews/data/manifest.json alpha-one skipped '"the Duo cannot mount it"'
+    $PAGE --check --only alpha-one > "$T/check.log" 2>&1; status=$?
+    expect partial_check "an image of a selected skipped card is stray" grep -q "stray image (no scenario): iphone/alpha-one.png" "$T/check.log"
+    flag previews/data/manifest.json alpha-one skipped ''
+    png previews/iphone/beta.png 20
+    $PAGE --check --only alpha > "$T/check.log" 2>&1; status=$?
+    expect partial_check "an unselected card's bad image is not judged" [ "$status" = 0 ]
+    # The scenario file is always read
+    printf '%s\n' '    AnyView(Text("x").preferredColorScheme(.dark))' >> BChessGalleryTests/GalleryScenarios.swift
+    $PAGE --check --only alpha > "$T/check.log" 2>&1; status=$?
+    expect partial_check "a forced appearance in the scenario file fails a partial check too" grep -q "forced appearance or locale: GalleryScenarios.swift" "$T/check.log"
+    $PAGE --only alpha > "$T/check.log" 2>&1; status=$?
+    expect partial_check "--only without --check is refused" [ "$status" = 2 ]
     cd "$ROOT" || return; rm -rf "$T"
 }
 
@@ -970,11 +1018,12 @@ mac_only() {   # --only reaches the test's environment and the importer as --par
     expect mac_only "the card outside the filter survived (partial import)" test -f "$TREE/previews/mac/mac/beta.png" -a -f "$TREE/previews/mac/mac/beta.dark.png"
     expect mac_only "the rendered card is in place" test -f "$TREE/previews/mac/mac/alpha.png" -a -f "$TREE/previews/mac/mac/alpha.dark.png"
     expect mac_only "the manifest lists both" bash -c 'grep -q alpha "$0" && grep -q beta "$0"' "$TREE/previews/mac/data/manifest.json"
-    expect mac_only "the check covers both cards" grep -q "CHECK OK \\[en\\]: 2 cards" "$T/out.log"
+    expect mac_only "the partial check judges the rendered card only" grep -q "CHECK OK \\[en\\] (partial): 1 cards" "$T/out.log"
     expect mac_only "the import says one rendered, one kept" grep -q "1 card(s) rendered, 1 kept from earlier imports" "$T/out.log"
     # Without --only the filter is empty and the import is whole: the card that was not rendered is gone
     mac --no-open
     expect mac_only "no --only: an empty filter" called "xcodebuild test .*only=$"
+    expect mac_only "no --only: the full check judges every card (beta, not rendered, is missing)" grep -q "missing: mac/beta.png" "$T/out.log"
     expect mac_only "unknown option exits 2" bash -c '"$0/scripts/snapshot-mac.sh" --bogus > /dev/null 2>&1; [ $? = 2 ]' "$TREE"
 }
 
@@ -1404,7 +1453,7 @@ STUB
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
-pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
+pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
 lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_inheritance lock_wait_signalled orphan_keeps_lock_gallery orphan_keeps_lock_mac lingering_child_keeps_lock lock_bad_wait shutdown_takes_no_lock
 missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
