@@ -6,7 +6,8 @@ previews/index.html, one card per scenario with light and dark side by side, gro
 
     scripts/preview-gallery.py --import DIR [--partial]   # replace the gallery (--partial: only DIR's files)
     scripts/preview-gallery.py --import DIR --lang fr     # a language run: its PNGs into <platform>/fr/, nothing else
-    scripts/preview-gallery.py --check                    # every scenario complete and correctly lit
+    scripts/preview-gallery.py --check                    # the full check: every scenario complete and correctly lit
+    scripts/preview-gallery.py --check --only PATTERN [--platform P]   # the partial check: only an --only run's scenarios
     scripts/preview-gallery.py --coverage-views           # view types no scenario names (informational, prints only)
     scripts/preview-gallery.py --coverage XCRESULT        # the test run's app coverage: data/coverage.json and the page
 
@@ -45,6 +46,11 @@ dark image's mean luminance at least 0.05 below the light one's), `imagery: true
 darken in dark: the luminance rules are waived for the pair, the byte-identical rule still applies),
 `drawsNothing: true` (a screen that draws nothing by design: its blank images pass) and `skipped: "<why>"` (a card
 the pass could not render honestly: no images expected, the page says why).
+
+The partial check (`--check --only PATTERN`, `--platform P`, or both) judges only the scenarios the pattern selects (the
+snapshot test's own filter: comma-separated substrings of names or slugs) on that platform, by every rule above, and only
+their images; a pattern that selects nothing fails. So an --only run passes in a fresh worktree with no earlier gallery.
+It prints `CHECK OK [en] (partial): <n> cards, ...`. The page is still built from the whole manifest.
 """
 import argparse, glob, math, html, json, os, re, shutil, struct, subprocess, sys, time
 
@@ -284,18 +290,37 @@ def build_page(manifest):
         handle.write(page(manifest, ''.join(sections), ''.join(links)))
 
 
-def do_check():
+def matches(entry, pattern):
+    """The snapshot test's filter (galleryMatches in BChessGalleryTests/GalleryFixtures.swift): comma-separated
+    substrings, trimmed and lowercased, of the name (any case) or the slug; an empty pattern matches every scenario."""
+    patterns = [p.strip().lower() for p in pattern.split(',') if p.strip()]
+    return not patterns or any(p in entry['name'].lower() or p in entry['slug'] for p in patterns)
+
+
+def do_check(only=None, platform=None):
+    """The full check (every scenario of the manifest), or with `only` and/or `platform` the partial check: only the
+    scenarios that pattern and platform select are judged, by every rule, so an --only run passes in a fresh gallery."""
     migrate()
-    manifest = load_manifest()
-    build_page(manifest)
+    full = load_manifest()
+    build_page(full)
+    partial = only is not None or platform is not None
+    manifest = [e for e in full if matches(e, only or '') and (platform is None or platform_of(e) == platform)]
+    selected_slugs = {e['slug'] for e in manifest}
     problems = []
+    if partial and not manifest:
+        what = ' '.join(filter(None, [only and f'{only}', platform and f'on platform {platform}']))
+        problems.append(f'no scenario matches {what}')
     slugs = [e['slug'] for e in manifest]
     for dup in sorted({s for s in slugs if slugs.count(s) > 1}):
         problems.append(f'duplicate slug: {dup}')
     expected = {f'{platform_of(e)}/{e["slug"]}{suffix}' for e in manifest if not e.get('skipped')
                 for suffix in ('.png', '.dark.png')}
-    on_disk = {f'{folder}/{name}' for folder in image_folders(manifest)
+    on_disk = {f'{folder}/{name}' for folder in image_folders(full)
                for name in os.listdir(os.path.join(OUT, folder)) if name.endswith('.png')}
+    if partial:
+        # A partial check judges only the selected scenarios' images (wherever they lie): another card's are not its own
+        on_disk = {name for name in on_disk if image_stem(name.split('/', 1)[1]) in selected_slugs
+                   and (platform is None or name.split('/', 1)[0] in (platform, OTHER))}
     for name in sorted(expected - on_disk):
         problems.append(f'missing: {name}')
     for name in sorted(on_disk - expected):
@@ -320,7 +345,8 @@ def do_check():
             if size and size != render:
                 problems.append(f'wrong render scale: {platform_of(e)}/{os.path.basename(path)} is {size[0]}x{size[1]} px, '
                                 f'not {e["points"][0]:g}x{e["points"][1]:g} pt at {e["scale"]:g}x ({render[0]}x{render[1]})')
-    luminance, error = luminances(manifest)
+    luminance, error = luminances(full)
+    luminance = {name: value for name, value in luminance.items() if name in on_disk}
     if error:
         problems.append('luminance helper failed: ' + error)
     flags = {f'{platform_of(e)}/{e["slug"]}': e for e in manifest}
@@ -355,12 +381,13 @@ def do_check():
                 allowed = '// gallery: allowed' in line   # a locale forced for its region (en_US: a 12-hour clock)
                 if re.search(r'\.preferredColorScheme', code) or (re.search(r'\\\.locale', code) and not allowed):
                     problems.append(f'forced appearance or locale: {os.path.basename(path)}:{number}')
+    scope = ' (partial)' if partial else ''
     if problems:
-        print(f'CHECK FAILED [en] ({len(problems)}):')
+        print(f'CHECK FAILED [en]{scope} ({len(problems)}):')
         for problem in problems:
             print('  ' + problem)
         sys.exit(1)
-    print(f'CHECK OK [en]: {len(manifest)} cards, light and dark complete and correctly lit')
+    print(f'CHECK OK [en]{scope}: {len(manifest)} cards, light and dark complete and correctly lit')
     for e in manifest:
         if e.get('skipped'):
             print(f'{e["slug"]} skipped: {e["skipped"]}')
@@ -506,6 +533,8 @@ def main():
     parser.add_argument('--partial', action='store_true', help='with --import: keep previews/ and replace only the files in DIR')
     parser.add_argument('--lang', metavar='LANG', help='with --import: a language run (fr, de, it, he, ar): copy the PNGs into <platform>/LANG/')
     parser.add_argument('--check', action='store_true', help='rebuild the page and check; exit 1 on any problem')
+    parser.add_argument('--only', metavar='PATTERN', help="with --check: the partial check, of the scenarios an --only run's pattern selects")
+    parser.add_argument('--platform', metavar='P', help='with --check: the partial check, of one platform folder (iphone, duo-inner, ...)')
     parser.add_argument('--coverage-views', action='store_true', help='list the view types no scenario names')
     parser.add_argument('--coverage', metavar='XCRESULT', help="add the app coverage of a test run's result bundle to the page")
     opts = parser.parse_args()
@@ -513,6 +542,8 @@ def main():
         parser.error('--lang goes with --import')
     if opts.lang and not re.fullmatch(r'[a-z]{2,3}(-[A-Za-z]{2,4})?', opts.lang):
         parser.error(f'--lang {opts.lang!r} is not a language code')
+    if (opts.only is not None or opts.platform is not None) and not opts.check:
+        parser.error('--only and --platform go with --check')
     if opts.lang:
         do_import_language(opts.source, opts.lang)
         return
@@ -521,7 +552,7 @@ def main():
         do_import(opts.source, opts.partial)
         build_page(load_manifest())
     if opts.check:
-        do_check()
+        do_check(opts.only, opts.platform)
     if opts.coverage_views:
         do_coverage_views()
     if opts.coverage:

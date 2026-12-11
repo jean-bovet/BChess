@@ -4,10 +4,14 @@
 # take_gallery_lock: one gallery run per repo. The two scripts (an iPhone, iPad or Duo run and a Mac run alike) share
 # one DerivedData folder, so they exclude each other, across every worktree of the repo.
 #
-# The lock is flock(2) on a file, held through descriptor 9 of the calling script. It belongs to the open file, so it lasts
-# as long as any process holds descriptor 9: the script and every `xcodebuild` it started (they inherit it; the callers
-# close it with `9>&-` only for tools that may outlive the run without touching the build folder). There is nothing to
-# release by hand. `lockf -k -s -t 0 <file> true` contends with it, so it reads the lock from outside.
+# The lock is flock(2) on a file, held by a small holder process (Python), never by the script or its children: the holder
+# takes the lock, detaches into its own session (a Ctrl-C to the script's process group does not reach it, and it ignores
+# INT, TERM and HUP), and lets go the moment the script exits (kqueue's NOTE_EXIT on the script's pid, before it is even
+# reaped), so the lock lasts through the script's whole cleanup (the lease given back, the simulator shut down) and no
+# longer: a script killed outright frees it within a second, even while an orphaned `xcodebuild` still renders (that one
+# still holds the DerivedData folder through `buildlock`). No descriptor on the lock file is ever inherited by a child, so
+# a lingering process cannot keep it either. There is nothing to release by hand. `lockf -k -s -t 0 <file> true` contends
+# with it, so it reads the lock from outside.
 #
 #   BCHESS_SNAPSHOT_LOCK        the lock file (default: snapshot-gallery.lock in the repo's shared git directory, else in $TMPDIR)
 #   BCHESS_SNAPSHOT_LOCK_WAIT   seconds to wait for another run (default 600); exit 75 when it runs out
@@ -26,14 +30,42 @@ take_gallery_lock() {
       lock="${TMPDIR:-/tmp}/bchess-snapshot-gallery.lock"
     fi
   fi
-  exec 9>> "$lock"
   while true; do
     rc=0
-    python3 -c 'import fcntl, sys
+    # Exit 0: the lock is taken and the detached holder keeps it until this script ($$) exits. Exit 75: another run holds it.
+    python3 -c 'import fcntl, os, select, signal, sys
+lock, owner = sys.argv[1], int(sys.argv[2])
+fd = os.open(lock, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
 try:
-    fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except BlockingIOError:
-    sys.exit(75)' || rc=$?
+    sys.exit(75)
+# Ignored before the fork, so a signal to the process group cannot kill the holder before it has detached
+for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    signal.signal(sig, signal.SIG_IGN)
+ready, told = os.pipe()
+if os.fork():
+    # Success only once the holder has detached and watches the script: otherwise the lock may already be gone
+    os.close(told)
+    os._exit(0 if os.read(ready, 1) == b"1" else 1)
+os.close(ready)
+os.setsid()
+queue = select.kqueue()
+try:
+    queue.control([select.kevent(owner, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                                 fflags=select.KQ_NOTE_EXIT)], 0)
+except OSError:
+    os._exit(1)   # cannot watch the script (already gone): no lock, and the parent says so
+os.write(told, b"1")
+os.close(told)
+while not queue.control(None, 1, 1.0):
+    try:
+        os.kill(owner, 0)
+    except ProcessLookupError:
+        break
+    except PermissionError:
+        pass
+os._exit(0)' "$lock" "$$" < /dev/null > /dev/null 2>&1 || rc=$?
     [[ $rc == 0 ]] && break
     if [[ $rc != 75 ]]; then
       echo "snapshot-gallery: could not try the gallery lock $lock" >&2
@@ -45,7 +77,7 @@ except BlockingIOError:
     else
       pid="$(printf '%s\n' "$holder" | sed -n 's/^pid \([0-9][0-9]*\) .*/\1/p')"
       if [[ -n $pid ]] && ! kill -0 "$pid" 2> /dev/null; then
-        holder="$holder (that run has ended; a build it started still holds the lock: lsof $lock names it)"
+        holder="$holder (that run has ended; lsof $lock names the process still holding the lock)"
       fi
     fi
     if [[ -n "${SIMULATOR_UDID:-}" ]]; then
@@ -58,7 +90,7 @@ except BlockingIOError:
     fi
     (( waited > 0 )) || echo "snapshot-gallery: waiting for another gallery run (up to $wait s): $holder"
     # In the background and waited for, so a signal ends the pause at once
-    sleep 1 9>&- &
+    sleep 1 &
     wait $!
     waited=$(( waited + 1 ))
   done

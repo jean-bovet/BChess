@@ -220,12 +220,14 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
   A step gate never renders it (a step that adds or changes scenarios only checks that they compile);
   when the look changes, the landing gate renders only the scenarios of the screens the branch changed
   (`scripts/snapshot-gallery.sh --only <scenarios>`, never in full) and shows them to Jean before landing,
-  plus `scripts/snapshot-mac.sh --only <scenarios>` when the change touched a Mac screen (green:
-  `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`, 6 cards in full; it leases nothing and runs the
-  hosted app under the container lock), plus `--device duo` when the change touched a screen with an
-  inner-display scenario (the group "iPhone Duo · inner display") or a layout that changes at regular
-  width. Green is the line `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`, and
-  the new or changed cards read in both appearances with the Read tool, as `/preview-gallery` says.
+  plus `scripts/snapshot-mac.sh --only <scenarios>` when the change touched a Mac screen (it leases nothing
+  and runs the hosted app under the container lock), plus `--device duo --only <scenarios>` when the change
+  touched a screen with an inner-display scenario (the group "iPhone Duo · inner display") or a layout that
+  changes at regular width. Each `--only` run ends with the **partial check**, which judges only the scenarios
+  it rendered, so it passes in this fresh worktree with no earlier gallery. Green is the line
+  `CHECK OK [en] (partial): <n> cards, light and dark complete and correctly lit` from each run, and the new or
+  changed cards read in both appearances with the Read tool, as `/preview-gallery` says. The full check
+  (`CHECK OK [en]: <n> cards, …`) belongs to the full run.
   The script leases and locks itself and keeps the Mac awake (`caffeinate -dims -w $$`, as
   `snapshot-mac.sh` does; never wrap it in `simpool` or `buildlock`), writes under `previews/`
   (gitignored) and uses its own DerivedData (`BCHESS_SNAPSHOT_DD`, default
