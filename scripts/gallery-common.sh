@@ -16,9 +16,13 @@
 #   BCHESS_SNAPSHOT_LOCK        the lock file (default: snapshot-gallery.lock in the repo's shared git directory, else in $TMPDIR)
 #   BCHESS_SNAPSHOT_LOCK_WAIT   seconds to wait for another run (default 600); exit 75 when it runs out
 #
-# A caller that holds a simulator (SIMULATOR_UDID set) never waits: a held lock is exit 75 at once.
+# A caller that holds a simulator (SIMULATOR_UDID set) never waits: a held lock is exit 75 at once. Exit 75 means this
+# lock and nothing else: when the pool or a build slot gives up later in the run, the scripts exit 1.
+#
+# The holder writes one line into the lock file, `pid <n> · <checkout> · since <start time>` (`ps -o lstart=`); the
+# waiting and the exit-75 messages quote it only while that pid is alive with that start time, else `holder unknown`.
 take_gallery_lock() {
-  local wait="${BCHESS_SNAPSHOT_LOCK_WAIT:-600}" lock="${BCHESS_SNAPSHOT_LOCK:-}" waited=0 rc holder pid common
+  local wait="${BCHESS_SNAPSHOT_LOCK_WAIT:-600}" lock="${BCHESS_SNAPSHOT_LOCK:-}" waited=0 rc holder common
   if ! [[ $wait =~ ^[0-9]+$ ]]; then
     echo "snapshot-gallery: BCHESS_SNAPSHOT_LOCK_WAIT must be a number of seconds, not '$wait'" >&2
     exit 2
@@ -71,15 +75,7 @@ os._exit(0)' "$lock" "$$" < /dev/null > /dev/null 2>&1 || rc=$?
       echo "snapshot-gallery: could not try the gallery lock $lock" >&2
       exit 1
     fi
-    holder="$(head -n 1 "$lock" 2> /dev/null || true)"
-    if [[ -z $holder ]]; then
-      holder="holder not recorded"
-    else
-      pid="$(printf '%s\n' "$holder" | sed -n 's/^pid \([0-9][0-9]*\) .*/\1/p')"
-      if [[ -n $pid ]] && ! kill -0 "$pid" 2> /dev/null; then
-        holder="$holder (that run has ended; lsof $lock names the process still holding the lock)"
-      fi
-    fi
+    holder="$(gallery_lock_holder "$lock")"
     if [[ -n "${SIMULATOR_UDID:-}" ]]; then
       echo "snapshot-gallery: another gallery run holds the lock: $holder (not waiting: the caller holds a simulator)" >&2
       exit 75
@@ -94,8 +90,30 @@ os._exit(0)' "$lock" "$$" < /dev/null > /dev/null 2>&1 || rc=$?
     wait $!
     waited=$(( waited + 1 ))
   done
-  # The holder, for a waiting run's message (a separate open: truncating it does not touch the lock)
-  printf 'pid %s · %s · since %s\n' "$$" "$PWD" "$(date '+%Y-%m-%d %H:%M:%S')" > "$lock"
+  # The holder, for a waiting run's message (a separate open: truncating it does not touch the lock). The start time is
+  # the script's own, as `ps` prints it, so a waiting run can tell this run from a later process that reuses its pid.
+  printf 'pid %s · %s · since %s\n' "$$" "$PWD" "$(proc_start "$$")" > "$lock"
+}
+
+# proc_start <pid>: the process's start time as `LC_ALL=C ps -o lstart= -p <pid>` prints it, whitespace normalised (the
+# holder note is written and compared the same way); empty when no such process exists.
+proc_start() { LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | tr -s ' \t' ' ' | sed 's/^ //; s/ $//' || true; }
+
+# gallery_lock_holder <lock>: the holder note (the lock file's first line, `pid <n> · <checkout> · since <start time>`)
+# when it still names the run that holds the lock: that pid alive and its start time the note's. Anything else (no
+# note, a malformed one, a pid that has ended, a reused pid with another start time) is `holder unknown`, never a
+# wrong name.
+gallery_lock_holder() {
+  local line pid since
+  line="$(head -n 1 "$1" 2> /dev/null || true)"
+  if [[ $line =~ ^pid\ ([0-9]+)\ ·\ .+\ ·\ since\ (.+)$ ]]; then
+    pid="${BASH_REMATCH[1]}"; since="${BASH_REMATCH[2]}"
+    if [[ -n $since && "$(proc_start "$pid")" == "$since" ]]; then
+      printf '%s\n' "$line"
+      return
+    fi
+  fi
+  echo "holder unknown"
 }
 
 # require_boundary_line <log> <label>: the render test measures what a run touched outside its own scratch stores (the
