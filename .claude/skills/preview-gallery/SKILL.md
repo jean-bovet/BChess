@@ -24,9 +24,11 @@ PGN fixture, and lay the pixel oracles of the fold layout over the production re
 both suites sit in the serialized parent suite `GallerySuites`). Output: `previews/index.html` (gitignored; the
 images in `previews/iphone/` and `previews/duo-inner/`, the manifest in `previews/data/`). Groups, in page order:
 Game, iPhone Duo · inner display, Board, Engine, Moves, Games list, Settings, Walnut (48 cards); the Mac pass has its own page with the group Mac (6 cards). The
-approved visual spec is the Walnut design canvas (`planning/README.md`, UI-WALNUT row).
+approved visual spec is the Walnut design canvas (`planning/README.md`, UI-WALNUT row). **Test region: `US`** (the
+default: the gallery's dates and numbers are not where BChess's users differ; chess notation is never localized), on
+every pass (iPhone, iPad, Duo and Mac).
 
-**English only, in every repo** (`-testLanguage en -testRegion US`), whatever languages the app ships: the page, the
+**English only, in every repo** (`-testLanguage en -testRegion <region>`, here `US`), whatever languages the app ships: the page, the
 `--check` and `CHECK OK [en]` never change, and the gallery never gets a full language pass. Two exceptions share one
 `--lang` option, always with `--only` (BChess's Mac script aside, below), with no page and no `--check`: the **App Store
 screenshots** (the slides' captures per store language, used by `/app-store-screenshots`) and **review runs**, on
@@ -119,10 +121,11 @@ scripts/snapshot-gallery.sh --device duo        # the iPhone Duo: outer display 
 scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, scripted runs)
 ```
 
-- **Done = `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`**, then each skipped card as
-  `<slug> skipped: <why>` (`--check` prints them), and a partial import (`--only`) ends its `imported N image(s) into
-  previews/` line with `: <r> card(s) rendered, <k> kept from earlier imports`. Then read the new or changed PNGs in
-  both appearances (see Report). `simpool status` shows nothing leased by the run.
+- **Done = `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`** after a full run, or
+  **`CHECK OK [en] (partial): <n> cards, light and dark complete and correctly lit`** after an `--only` run, then each
+  skipped card as `<slug> skipped: <why>` (`--check` prints them), and a partial import (`--only`) ends its `imported N
+  image(s) into previews/` line with `: <r> card(s) rendered, <k> kept from earlier imports`. Then read the new or
+  changed PNGs in both appearances (see Report). `simpool status` shows nothing leased by the run.
 - **Boundary line**, gated: the render test prints `gallery: boundaries settings=<n> library=<n> network=<n>` (the
   script forwards it with the other `gallery: ` lines) and a run is good only when its log holds exactly one such
   line and it is exactly `gallery: boundaries settings=0 library=0 network=0`. `require_boundary_line`
@@ -144,24 +147,31 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   `showEngine` and the New Game keys on iOS), a session with its own configuration, a saved key not in `savedKeys`
   (add a line there when the app gains one), a write that puts the same value back, or a write after the test. A
   non-zero counter is reported with its line, never fixed by dropping a key or a counter.
-- **A fresh checkout needs one full run first**: `--check` covers every scenario, so an `--only` run fails until a
-  full gallery exists.
+- **A partial run checks only what it rendered.** An `--only` run (both scripts) ends with the **partial check**,
+  `preview-gallery.py --check --only <pattern>` (`--platform <p>` narrows it to one platform folder): only the
+  scenarios the pattern selects (the snapshot test's own filter) are judged, by every rule of the gate, and only their
+  images, so it passes in a fresh worktree with no earlier gallery; a pattern that selects nothing fails. That is how
+  `/develop`'s landing gate runs, and it prints `CHECK OK [en] (partial): <n> cards, …`. The **full check** (every
+  scenario of the pass) follows a run without `--only`: `/testflight`'s full run, or a full gallery run by hand.
 - **One gallery run at a time per repo**: both scripts (an iPhone, iPad or Duo run and a Mac run exclude each other)
   take an `flock(2)` lock on `snapshot-gallery.lock` in the shared git directory
   (`git rev-parse --git-common-dir`, so every worktree meets on it; `BCHESS_SNAPSHOT_LOCK` overrides the path), in
   `scripts/gallery-common.sh` (`take_gallery_lock`). The lock is taken after the options are validated and **before**
-  the lease, the fallback's simulator and the first build, so no lease is held while a run waits. The holder writes
-  `pid <pid> · <checkout> · since <time>` into the file. A second run prints
+  the lease, the fallback's simulator and the first build, so no lease is held while a run waits. The script
+  writes `pid <pid> · <checkout> · since <time>` into the file. A second run prints
   `snapshot-gallery: waiting for another gallery run (up to <n> s): <holder>` and retries once a second for
   `BCHESS_SNAPSHOT_LOCK_WAIT` seconds (default 600; not a number: exit 2), then prints
   `snapshot-gallery: another gallery run still holds the lock after <n> s: <holder>` on stderr and **exits 75**. With
   `SIMULATOR_UDID` set it never waits (exit 75 at once, "not waiting: the caller holds a simulator"). `--shutdown`
-  takes no lock. The lock belongs to the open descriptor 9, which `xcodebuild` and `buildlock` inherit and `simpool`,
-  `simctl`, `open` and the wait's `sleep` do not: it is released last, when the script **and** every `xcodebuild` it
-  started have ended, so a script killed with `KILL` leaves the lock held while its `xcodebuild` still renders (a
-  waiting run then adds "that run has ended; a build it started still holds the lock: lsof <lock file> names it").
-  Independent clones have their own git directory and so their own lock: give the second one its own
-  `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
+  takes no lock. **A small holder process owns the lock** (Python, started by `take_gallery_lock`): it detaches into
+  its own session (a Ctrl-C to the script's process group does not reach it) and ignores INT, TERM and HUP, and lets
+  go when the script exits (kqueue `NOTE_EXIT` on the script's pid). So the lock is released **last**, after the
+  cleanup has given the lease back or shut the fallback's simulator down, and a script killed with `KILL` frees it
+  within a second even while an orphaned `xcodebuild` still renders (that one still holds the DerivedData folder
+  through `buildlock`). No child (`xcodebuild`, `buildlock`, `simpool`, `simctl`, `open`) inherits a descriptor on
+  the lock file. A waiting run whose recorded holder has ended adds "that run has ended; lsof <lock file> names the
+  process still holding the lock". Independent clones have their own git directory and so their own lock: give the
+  second one its own `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
   bar on the side); the script asserts that size before labelling the captures. The inner display's poses are
@@ -203,11 +213,15 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   `previews/duo/`, an unknown `--device`, `SIMULATOR_UDID`, `caffeinate`, and the real page script on fake manifests
   (the folder layout, the migration of a flat gallery, both galleries surviving each other's import, a `skipped`
   card, a `documentCanvas` pair, an `imagery` pair, a blank render with and without `drawsNothing`, a forced
-  appearance or locale in the scenario file, a `// gallery: allowed` locale). The gallery lock: a timeout (exit 75
+  appearance or locale in the scenario file, a `// gallery: allowed` locale, the partial check: a fresh gallery that
+  passes it and fails the full one, the pattern matched as the test does, `--platform`, a pattern that selects
+  nothing, every rule still applied to the selected cards and none to the others; an `--only` run calling it and a
+  full run calling the full check, on both scripts). The gallery lock: a timeout (exit 75
   with the holder quoted, with the pool, the fallback, `SIMULATOR_UDID` and the Mac script), a wait that ends and
-  runs, the lock held during the build and test and free after, descriptor 9 open in `buildlock`/`xcodebuild` and
-  closed in `simpool`, `xcrun` and `open`, a signal during the wait, an orphaned `xcodebuild` keeping the lock, a
-  lingering child, a bad `BCHESS_SNAPSHOT_LOCK_WAIT`, `--shutdown` taking none. The boundary gate: a missing, a
+  runs, the lock held during the build, the test and the cleanup's `simpool release` (also after a signal, and after
+  a Ctrl-C to the whole process group) and free within a second after, no child holding a descriptor on the lock
+  file, a signal during the wait, an orphaned `xcodebuild` and a lingering child not keeping it, a bad
+  `BCHESS_SNAPSHOT_LOCK_WAIT`, `--shutdown` taking none. The boundary gate: a missing, a
   non-zero (each counter), a malformed line, a zero line twice, a zero and a non-zero line, and a line missing in one
   language only (that language is not imported, English is; a previous language's line never stands in), on both
   scripts; the stubs print the zero line.
@@ -278,7 +292,8 @@ One entry in the scenario list, and nothing in the app:
    A scenario fails when its window's settled size differs from the requested one (BChess: the `#require` after
    `settle` in `SnapshotGalleryTests`). It swaps the host app's own shared loader for the stub too.
 3. **`scripts/preview-gallery.py`**: `--import DIR [--partial]` (replace the gallery, or only the files of an
-   `--only` run), `--check`, `--coverage-views`, `--coverage XCRESULT`; with `scripts/preview-luminance.swift` for the lit check.
+   `--only` run), `--check` (the full check) and `--check --only <pattern> [--platform <p>]` (the partial check of
+   one run's scenarios), `--coverage-views`, `--coverage XCRESULT`; with `scripts/preview-luminance.swift` for the lit check.
    **Output layout**: only the page at the top of the output folder, everything else in subfolders:
    ```
    previews/
@@ -308,7 +323,7 @@ One entry in the scenario list, and nothing in the app:
    - Persistent DerivedData; `-skipPackageUpdates -disableAutomaticPackageResolution` once the packages are
      resolved (otherwise every run resolves remote packages).
    - `build-for-testing` once, then one `test-without-building -only-testing:<snapshot class>
-     -parallel-testing-enabled NO -enableCodeCoverage NO -testLanguage en -testRegion US`.
+     -parallel-testing-enabled NO -enableCodeCoverage NO -testLanguage en -testRegion <region>` (BChess: `US`).
    - The variables go in **xcodebuild's environment** as `TEST_RUNNER_<NAME>=… xcodebuild …`; written as
      arguments they become build settings and never reach the test.
    - The exit trap also runs on INT, TERM and HUP, so an interrupted run still releases its lease (a lease granted
@@ -379,9 +394,11 @@ mean luminance at least 0.05 below the light one's; an `imagery` scenario is not
 render scale of its scenario's size (the entry's `points` x `scale`: 2x; 3x for the Duo's inner poses and every card of
 the Duo pass; an entry without them fails), and
 `.preferredColorScheme` or `\.locale` anywhere in the scenario file (its `//` and `/* */` comments aside, and a `\.locale` on a
-line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images; the check still covers every
-scenario. The `--lang` folders are not checked and never reach the page. The gallery is
-done only when `--check` passes.
+line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images and its
+partial check (`--check --only <pattern>`) judges those scenarios only, by every rule above; the full check covers every
+scenario of the manifest. The `--lang` folders are not checked and never reach the page. A `/develop` landing gate is
+done when the partial check of its scenarios passes; a full gallery (and `/testflight`'s full run) only when the full
+check passes.
 
 ## Converting a repo (from `#Preview`s)
 
