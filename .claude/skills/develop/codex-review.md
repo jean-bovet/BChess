@@ -43,7 +43,7 @@ Give the reviewer the plan and the invariants, not your agent's notes and not th
 
 Same shape and the same four sections, against `git diff main...HEAD` (or one commit) **and the
 plan**: does the code do what the plan says, do the tests prove what they claim (would each fail
-without its change?), which invariant is most at risk, what is more complex than its job requires,
+without its change? the steps wrote them first and recorded them red), which invariant is most at risk, what is more complex than its job requires,
 what is duplicated, and whether every new entity or field reaches its screen through the production
 read path, and whether the landing command in the plan names the tests that exercise the changed code.
 Do not attach the whole design doc.
