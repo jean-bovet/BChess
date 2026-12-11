@@ -10,9 +10,10 @@ Only the tests the work needs run: one test by name for a red proof and between 
 gate once, on the final code, with only what the change needs; everything only in the full run, before
 a build.
 
-**Step gates** run after each plan step and each fix round: the build, the warnings check and the tests
-the step added or touched, plus those the plan names for it, by name (through the repo's single-test
-command where it has one, § This repo's gates), never the whole suite and never the preview gallery: a
+**Step gates** run after each plan step and each fix round: the build, then the tests the step added
+or touched, plus those the plan names for it, by name, all on that one build (every named class in one
+run where the repo's script takes several, § This repo's gates). No warnings check: it runs once, in
+the landing gate. Never the whole suite and never the preview gallery: a
 step that adds or changes scenarios only checks that they compile, and the look is shown to Jean at the
 landing gate. A step or fix round that adds or changes a UI test runs that test by name, on one device,
 never whole UI suites or several devices: the landing gate does those. A docs-only step runs no build
@@ -22,13 +23,16 @@ The **landing gate** runs **once per plan**, on the final code, on a fresh `<dd>
 warnings check, the tests the plan names, and the obvious additions the repo's script derives from the
 change itself (the test files the change added or modified, a package's suite when the package changed,
 say), on every device or screen size the change affects; plus, before landing, the gallery shown to
-Jean (the scenarios concerned, or in full) when the look changes. The plan's test plan ends with the
+Jean when the look changes: only the scenarios of the screens the branch changed (the full gallery runs
+in the full run; Jean's decision, 2026-12-08). The plan's test plan ends with the
 landing command, which names the tests that exercise the changed code and the devices. Where the script
 prints its selection (what was named, what it added), quote it in the report. Step gates never replace
-it. It starts only once the last implementation review round and its fixes are committed, never while a
-round may still change the code. A later tree (a fix round, the rebase, the squash on `main`) reruns
-the landing gate when it changed anything outside the docs-only paths
-(`git diff --name-only <the commit the last landing gate passed on>` answers; a script that skips the
+it. Independent halves (iOS and macOS, say, each with its own device and build folder) may run in
+parallel within the `buildlock` and `simpool` limits, with the unit tests and Release builds alongside.
+It may start once the last step is committed, while the implementation review runs. A later tree (a
+fix round, the rebase, the squash on `main`) that changed anything outside the docs-only paths reruns
+only the suites and devices the change touched, on top of the earlier pass
+(`git diff --name-only <the commit the last landing gate passed on>` decides; a script that skips the
 stages already green on the identical tree reruns only what the change reaches); a docs-only change
 runs the docs-only checks below.
 
@@ -95,9 +99,12 @@ The **full run** (every test suite on every device, coverage, the full gallery) 
 
 ## Red proof
 
-A regression test is proven red without its fix before it goes green: commit the fix first, revert
-only the fix's lines, run the test and see it fail, restore with `git checkout -- <file>` (never a
-hand-written inverse), then confirm `git status` is clean and grep the tree for any temporary marker.
+Tests first: each step writes its new or changed tests before the code, runs them and records them
+failing (the red proof, its summary line in the report), then writes the code and runs them green. No
+revert-and-restore cycle after the fact. Only a test that could be written only after the code is
+proven red the old way, and the report says why: commit the fix, revert only the fix's lines, run the
+test and see it fail, restore with `git checkout -- <file>` (never a hand-written inverse), then confirm
+`git status` is clean and grep the tree for any temporary marker.
 A red-proof run builds incrementally in the step gates' `<dd>` and runs only the test class concerned,
 never the whole suite: the landing gate and the full run cover the rest. Build once applies: an Xcode test
 target is rebuilt with `build-for-testing` and run with
@@ -108,6 +115,7 @@ No version bump during feature work.
 
 ## Warnings
 
+The warnings check runs once, in the landing gate, on its fresh `<dd>`; step gates skip it.
 Fix every warning the branch touches or reveals, including ones that predate it. Deprecations are
 fixed, never silenced (`@available`, `#warning`, suppression flags); if the fix conflicts with a
 documented decision, update that decision's comment. A build-only warnings check uses
@@ -143,12 +151,11 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
 
 ## This repo's gates
 
-- **Tests first:** a failing Swift Testing test before the change; a regression test proven red
-  without its fix, restored with `git checkout -- <file>`. Fixtures: the gallery's PGNs are `Fixture`
+- **Tests first:** a failing Swift Testing test before the change, its red run recorded (§ Red proof). Fixtures: the gallery's PGNs are `Fixture`
   constants in `BChessGalleryTests/GalleryScenarios.swift`; engine tests (GoogleTest cases plus Swift
   tests) live in `BChessTests/`. After a hand edit of the project: `xcrun xcprojformatter --update BChess.xcodeproj &&
-  xcrun xcodeproj target list -P BChess.xcodeproj`. A red proof on the Mac line runs
-  `-only-testing:BChessMacGalleryTests/<Class>`.
+  xcrun xcodeproj target list -P BChess.xcodeproj`. A red proof runs the Mac line with the
+  test's `-only-testing:BChessTests/<Suite>` or `-only-testing:BChessMacGalleryTests/<Class>`.
 - **Docs-only paths** (a landing-gate rerun is skipped when only these changed): `planning/`,
   `AGENTS.md`, `README.md`, `docs/`, `.claude/skills/`.
 - **Test gate:** all of these pass, each read by exit status **and** summary line. Each runs under
@@ -158,8 +165,11 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
   worktrees never run the host at once; it opens the app's untitled game window for the seconds the
   tests take. The Mac scheme builds its tests once (`build-for-testing`), then runs them with
   `test-without-building` (no build slot: it compiles nothing), so a rerun never re-links, re-signs and
-  relaunches the host for nothing. The step gate runs the first three lines (the unit tests in
-  `BChessTests` with the hosted `BChessMacGalleryTests`, and the UCI build). The landing gate adds the
+  relaunches the host for nothing. The step gate runs the first three lines, the Mac test line with
+  only the named tests: one `-only-testing:BChessTests/<Suite>` (a Swift Testing suite type) or
+  `-only-testing:BChessMacGalleryTests/<Class>` per named test, all in that one run on the one build; a
+  change to the C++ engine names `BChessTests/EngineGoogleTests`, which runs every GoogleTest case. The
+  Mac line without `-only-testing` (the whole Mac suite) is the full run's. The landing gate adds the
   last three when the change touches a UI test, with `-only-testing:BChessUITests/BChessUITests/<test>`
   (one per touched test) on the last line, once per affected device spec (`iphone`, and `ipad` for iPad
   or regular-width layout); `/testflight`'s full run runs them without `-only-testing`. The iOS
@@ -179,8 +189,12 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
   `** TEST FAILED **`, `** BUILD FAILED **`, a Swift Testing line `✘`, or any `error:` is red. The
   engine GoogleTest cases must show up as individual Swift Testing cases and must all have run (the
   count is printed by the suite): zero executed is red, never green.
-- **Landing gate:** the quick tier (the step gate's test lines and the warnings gate below) plus only
-  the UI tests the change touches (the test gate above), on every device the change affects: the
+- **Landing gate:** on a fresh `<dd>`, the step gate's first three lines with the plan's named tests,
+  plus the obvious additions from the change: every test file the branch added or modified (its suite
+  by name), `BChessTests/EngineGoogleTests` when `Shared/Engine` changed, `BChessTests/XcodeProjectTests`
+  when a file was added, moved or removed or the project changed, `BChessTests/LocalizationCatalogTests`
+  when the String Catalog changed; then the warnings gate below, plus only the UI tests the change
+  touches (the test gate above), on every device the change affects: the
   iPhone (`simpool acquire --spec iphone`) always, and `--spec ipad` too when the change touches iPad
   or regular-width layout; plus the gallery shown to Jean (the gallery gate) when the look changes.
 - **Full run:** every test suite, the iOS UI and gallery tests included, and the full gallery (iPhone,
@@ -204,10 +218,10 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
 - **Gallery gate** (`/preview-gallery`): every screen has a scenario in
   `BChessGalleryTests/GalleryScenarios.swift` (`AGENTS.md`), rendered by `scripts/snapshot-gallery.sh`.
   A step gate never renders it (a step that adds or changes scenarios only checks that they compile);
-  when the look changes, the landing gate renders the scenarios concerned
-  (`scripts/snapshot-gallery.sh --only <scenarios>`, or in full) and shows them to Jean before landing,
-  plus `scripts/snapshot-mac.sh` when the change touched a Mac screen (green:
-  `CHECK OK [en]: 6 cards, light and dark complete and correctly lit`; it leases nothing and runs the
+  when the look changes, the landing gate renders only the scenarios of the screens the branch changed
+  (`scripts/snapshot-gallery.sh --only <scenarios>`, never in full) and shows them to Jean before landing,
+  plus `scripts/snapshot-mac.sh --only <scenarios>` when the change touched a Mac screen (green:
+  `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`, 6 cards in full; it leases nothing and runs the
   hosted app under the container lock), plus `--device duo` when the change touched a screen with an
   inner-display scenario (the group "iPhone Duo · inner display") or a layout that changes at regular
   width. Green is the line `CHECK OK [en]: <n> cards, light and dark complete and correctly lit`, and

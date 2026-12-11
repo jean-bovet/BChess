@@ -132,9 +132,11 @@ named tests and the devices, `gates.md`); a fix brief carries the same line; a b
 the reason nothing automatic can cover it),
 **invariants** (each one: holds / at risk and how it is held / not applicable), **risks and
 rollout** (the plan risks in Context), **decisions taken** (each choice made on Jean's behalf, one
-line with its reason), **decision left open for Jean**. Large work is split into
-numbered steps, one commit each, listed under a `## Steps` heading as `1. **<title>** — <what>`
+line with its reason), **decision left open for Jean**. Work is split into
+numbered steps grouped by area, one commit each: two or three for a typical plan (say core logic,
+screens, docs), not one per detail. They are listed under a `## Steps` heading as `1. **<title>** — <what>`
 (the status line counts those lines to show plan progress). Add its row to the plans index.
+Screen-only work may have a shorter plan: the screens, the behaviour, the tests. Its review stays.
 
 The simplicity bar: every new abstraction names its second caller or does not exist; no config knob
 nobody will set; no layer that only forwards; extend existing code before adding beside it; no
@@ -177,8 +179,9 @@ plan path ("implement this plan; where it is silent, choose the smallest correct
 as a deviation"), and "follow the working agreement; run the gates in
 `.claude/skills/develop/gates.md` (read only that file of this skill)". Do not paste the gates. One
 commit per plan step, subject `<ID> step N: <summary>`, with the session's attribution trailer. Its
-report must list: what was built (commit list), every deviation from the plan and why, the test
-summary lines verbatim, the warnings check and its result, and anything left unfinished. Treat
+report must list: what was built (commit list), every deviation from the plan and why, each new or
+changed test's red run (written first, failing before the code) and the green summary lines verbatim,
+and anything left unfinished. Treat
 "done" claims as claims: check `git log main..HEAD --oneline` and the test summary yourself before
 phase 5.
 
@@ -186,14 +189,16 @@ phase 5.
 
 The implementation prompt of [`codex-review.md`](codex-review.md), against `git diff main...HEAD`
 **and the plan**. Do not attach the whole design doc. Same command and the same "did it run" protocol.
+The landing gate (`gates.md`) may start while this review runs, on the last step's commit.
 
 A review outlasts the implementer's five-minute cache, so waking it would write its whole context
 again: spawn a **fresh implementer** for the fix round with the accepted findings, the plan path and
 the commits concerned. `SendMessage` to the one that built the step only when its last call is under
 five minutes old (a question on its report, before the review starts). Rejected
 findings get a one-line rationale in the final report, not silence. After every fix round run the fixed
-tests by name (the step gate), then the landing gate (again when it already ran and the fix touched more
-than docs). Apply the
+tests by name (the step gate). When the fix changed anything outside the docs-only paths, the landing
+gate reruns only the suites and devices the fix touched (`git diff --name-only` since the gate's
+commit decides), on top of its earlier pass. Apply the
 Codex policy.
 
 ## Phase 6 — Hand back (landing is Jean's call)
@@ -228,6 +233,7 @@ pull requests (a GitHub rule), so never push `main`.
 ## Anti-patterns
 
 - Writing the plan before the Explore pass — the plan reinvents a helper that exists.
+- One plan step per detail: each step is a cold implementer and its own builds; group steps by area.
 - Asking Jean things the working agreement or design doc answers, or asking five times instead of once.
 - Asking Jean a choice that has a sensible default instead of deciding it under "decisions taken".
 - Letting the reviewer see your reasoning before it forms its own.
