@@ -68,7 +68,7 @@ case "$1" in
     test-without-building)
         [ -n "${STUB_TEST_BLOCK:-}" ] && { echo $$ > "$TMPDIR/xcb.pid"; exec sleep 60; }
         [ "${STUB_TEST_MODE:-ok}" = fail ] && exit 1
-        [ -n "${STUB_TEST_LINGER:-}" ] && sleep 3 < /dev/null > /dev/null 2>&1 &
+        [ -n "${STUB_TEST_LINGER:-}" ] && { sleep 3 < /dev/null > /dev/null 2>&1 & echo $! > "$TMPDIR/linger.pid"; }
         mkdir -p "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR"; echo '[]' > "$TEST_RUNNER_BCHESS_SNAPSHOT_DIR/manifest.json"
         echo "gallery: 0 scenario(s) rendered"
         # The measured boundary line the real test prints; STUB_BOUNDARY replaces it, an empty one prints none
@@ -1222,7 +1222,7 @@ lock_not_inherited() {   # no child of the script holds the lock: the holder pro
         if [ "$mode" = mac ]; then mac; else gallery; fi
         local n="lock_not_inherited[$mode]"
         expect "$n" "the stub xcodebuild ran for the build and the test (or the Mac test)" probed "^xcodebuild "
-        expect "$n" "xcodebuild found the lock held" not_probed "^xcodebuild [a-z-]* fd9=[a-z]* lock=free"
+        expect "$n" "xcodebuild found the lock held" not_probed "^xcodebuild [a-z-]* .*lock=free$"
         expect "$n" "no child has descriptor 9 open" not_probed "fd9=open"
         expect "$n" "no child has the lock file open" not_probed "lockfile=open"
         if [ "$mode" != fallback ]; then expect "$n" "buildlock was probed" probed "^buildlock fd9=closed lockfile=closed"; fi
@@ -1231,6 +1231,19 @@ lock_not_inherited() {   # no child of the script holds the lock: the holder pro
         expect "$n" "open was probed" probed "^open fd9=closed lockfile=closed"
         rm -rf "$T"
     done
+}
+
+holder_has_no_output() {   # a caller reading the script's output through a pipe is never held up by the holder
+    pool_setup
+    STUB_TEST_BLOCK=1 run_script gallery --no-open
+    local pid=$PID holder
+    wait_for 10 test -s "$T/xcb.pid"
+    holder="$(/usr/sbin/lsof -t "$BCHESS_SNAPSHOT_LOCK" 2> /dev/null | head -n 1)"
+    expect holder_has_no_output "a holder process has the lock file open" [ -n "$holder" ]
+    expect holder_has_no_output "the holder is not the script" [ "$holder" != "$pid" ]
+    expect holder_has_no_output "its stdout and stderr are /dev/null" bash -c \
+        '[ "$(/usr/sbin/lsof -a -p "$0" -d 1,2 -Fn | grep "^n" | sort -u)" = "n/dev/null" ]' "$holder"
+    kill -TERM "$pid"; wait "$pid" 2> /dev/null
 }
 
 holder_survives_group_signal() {   # Ctrl-C reaches the whole process group: the holder is outside it and keeps the lock through the cleanup
@@ -1277,7 +1290,7 @@ orphan_frees_lock() {   # $1 = gallery|mac, $2 = signal that ends the script: it
     wait "$pid" 2> /dev/null
     expect "$n" "the script is gone" bash -c '! kill -0 "$0" 2>/dev/null' "$pid"
     expect "$n" "the stub xcodebuild lives" kill -0 "$stub"
-    wait_for 2 lock_free
+    wait_for 1 lock_free
     expect "$n" "the lock is free within a second, the orphan still running" lock_free
     local status
     if [ "$which" = mac ]; then BCHESS_SNAPSHOT_LOCK_WAIT=1 mac --no-open; status=$?
@@ -1293,8 +1306,9 @@ lingering_child_frees_lock() {   # a process an xcodebuild leaves behind does no
     STUB_TEST_LINGER=1 gallery --no-open; local status=$?
     expect lingering_child_frees_lock "the run ends CHECK OK" grep -q "CHECK OK" "$T/out.log"
     expect lingering_child_frees_lock "exits zero" [ "$status" = 0 ]
-    wait_for 2 lock_free
-    expect lingering_child_frees_lock "the lock is free while the sleeper still runs" lock_free
+    wait_for 1 lock_free
+    expect lingering_child_frees_lock "the lock is free within a second" lock_free
+    expect lingering_child_frees_lock "while the sleeper still runs" kill -0 "$(cat "$T/linger.pid")"
 }
 
 lock_bad_wait() {
@@ -1463,7 +1477,7 @@ pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_c
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
 pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
-lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
+lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
 missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi

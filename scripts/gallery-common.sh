@@ -40,17 +40,24 @@ try:
     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except BlockingIOError:
     sys.exit(75)
-if os.fork():
-    os._exit(0)
-os.setsid()
+# Ignored before the fork, so a signal to the process group cannot kill the holder before it has detached
 for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
     signal.signal(sig, signal.SIG_IGN)
+ready, told = os.pipe()
+if os.fork():
+    # Success only once the holder has detached and watches the script: otherwise the lock may already be gone
+    os.close(told)
+    os._exit(0 if os.read(ready, 1) == b"1" else 1)
+os.close(ready)
+os.setsid()
 queue = select.kqueue()
 try:
     queue.control([select.kevent(owner, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
                                  fflags=select.KQ_NOTE_EXIT)], 0)
 except OSError:
-    os._exit(0)   # the script is already gone
+    os._exit(1)   # cannot watch the script (already gone): no lock, and the parent says so
+os.write(told, b"1")
+os.close(told)
 while not queue.control(None, 1, 1.0):
     try:
         os.kill(owner, 0)

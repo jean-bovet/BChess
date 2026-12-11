@@ -305,7 +305,6 @@ def do_check(only=None, platform=None):
     build_page(full)
     partial = only is not None or platform is not None
     manifest = [e for e in full if matches(e, only or '') and (platform is None or platform_of(e) == platform)]
-    selected = {f'{platform_of(e)}/{e["slug"]}' for e in manifest}
     selected_slugs = {e['slug'] for e in manifest}
     problems = []
     if partial and not manifest:
