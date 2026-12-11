@@ -59,8 +59,11 @@ git fetch origin main testflight --tags              # tags pushed from elsewher
 git rev-list --count main..origin/main               # must be 0 (main not behind)
 git merge-base --is-ancestor origin/testflight main  # must succeed
 gh pr list --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith("testflight-"))'
+for t in caffeinate buildlock simpool xcodebuild xcrun swift python3 coverage-gate; do command -v "$t" >/dev/null || echo "missing: $t"; done
 ```
 
+- A tool the full run needs (the loop above names every one §5 calls: `coverage-gate`, `buildlock`, `simpool`, …)
+  missing from PATH: stop before any change and tell Jean how to install it (the global rules).
 - Changes you did not make (modified or untracked files): never stash, commit, discard or include
   them. Name them and ask Jean what to do.
 - `origin/testflight` not an ancestor of `main`: either the last run's pull request is still open
@@ -162,7 +165,15 @@ App Store release, not to one build: bump only when the current version already 
 tag (it shipped); otherwise keep it, so every TestFlight build until `/release` shares that version.
 `/release` tags the version, never this skill.
 
+**Bump now, commit later.** Make the bump here, before §5, and leave it uncommitted: the full run tests `HEAD` plus
+the bump, the tree that goes out, and §7's release commit adds it with the notes.
+
 ## 5. Test gate
+
+The full run tests the tree that goes out: `HEAD` plus the §4 bump, made before the run and not yet committed. Any
+other step that edits shipped sources (a translation audit that fills the catalog, say) also runs before the full
+run, never after it. The release commit (§7) then adds only what the full run tested: the bump, such a step's
+edits, and the notes files, which no target builds. BChess has no such step today.
 
 The full run: every `/develop` test-gate suite (no `-only-testing`), in this checkout, on a fresh build folder, with
 the same command shape as `/develop`'s test gate: `caffeinate -is`, `buildlock` on each build folder, the Mac test line
@@ -267,7 +278,7 @@ that starts the archive (no tag, no companion deploy).
 
 Stage only the files this skill changed — never `git add -A` — and end the commit message with
 the session's attribution trailer. After the commit, `git diff --name-only HEAD~1 HEAD` must list only
-those files: anything else was not covered by §5. On a resume (§2) the commit already exists: skip
+those files: the §4 bump and the notes, nothing the full run of §5 did not test. On a resume (§2) the commit already exists: skip
 straight to the push.
 
 ```bash

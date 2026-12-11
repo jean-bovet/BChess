@@ -157,20 +157,25 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   take an `flock(2)` lock on `snapshot-gallery.lock` in the shared git directory
   (`git rev-parse --git-common-dir`, so every worktree meets on it; `BCHESS_SNAPSHOT_LOCK` overrides the path), in
   `scripts/gallery-common.sh` (`take_gallery_lock`). The lock is taken after the options are validated and **before**
-  the lease, the fallback's simulator and the first build, so no lease is held while a run waits. The script
-  writes `pid <pid> · <checkout> · since <time>` into the file. A second run prints
-  `snapshot-gallery: waiting for another gallery run (up to <n> s): <holder>` and retries once a second for
-  `BCHESS_SNAPSHOT_LOCK_WAIT` seconds (default 600; not a number: exit 2), then prints
-  `snapshot-gallery: another gallery run still holds the lock after <n> s: <holder>` on stderr and **exits 75**. With
-  `SIMULATOR_UDID` set it never waits (exit 75 at once, "not waiting: the caller holds a simulator"). `--shutdown`
-  takes no lock. **A small holder process owns the lock** (Python, started by `take_gallery_lock`): it detaches into
+  the lease, the fallback's simulator and the first build, so no lease is held while a run waits.
+  - **The holder is named**: the script writes one line, `pid <n> · <checkout> · since <start time>`, into the file
+    (the start time as `LC_ALL=C ps -o lstart= -p <pid>` prints it). A second run prints
+    `snapshot-gallery: waiting for another gallery run (up to <n> s): <holder>` and retries once a second for
+    `BCHESS_SNAPSHOT_LOCK_WAIT` seconds (default 600; not a number: exit 2), then prints
+    `snapshot-gallery: another gallery run still holds the lock after <n> s: <holder>` on stderr and **exits 75**.
+    `<holder>` is the note only when that pid is alive and its start time matches the note's (a reused pid is not
+    the holder); otherwise (no note, a malformed one, an ended pid) it is `holder unknown`.
+  - **75 means the gallery lock, nothing else.** When the pool or a build slot gives up later in the run (`simpool`
+    and `buildlock` also use 75), the script exits 1, so a caller never mistakes it for a busy gallery.
+  - **A caller that passes `SIMULATOR_UDID` never waits**: it holds a lease the script cannot give back, so a held
+    lock is exit 75 at once ("not waiting: the caller holds a simulator").
+  `--shutdown` takes no lock. **A small holder process owns the lock** (Python, started by `take_gallery_lock`): it detaches into
   its own session (a Ctrl-C to the script's process group does not reach it) and ignores INT, TERM and HUP, and lets
   go when the script exits (kqueue `NOTE_EXIT` on the script's pid). So the lock is released **last**, after the
   cleanup has given the lease back or shut the fallback's simulator down, and a script killed with `KILL` frees it
   within a second even while an orphaned `xcodebuild` still renders (that one still holds the DerivedData folder
   through `buildlock`). No child (`xcodebuild`, `buildlock`, `simpool`, `simctl`, `open`) inherits a descriptor on
-  the lock file. A waiting run whose recorded holder has ended adds "that run has ended; lsof <lock file> names the
-  process still holding the lock". Independent clones have their own git directory and so their own lock: give the
+  the lock file. Independent clones have their own git directory and so their own lock: give the
   second one its own `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
@@ -200,7 +205,8 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   iOS 27.1, on the Duo pass), given back
   with `simpool release <udid> --app ch.arizona-software.BChess` by the exit trap on success, failure and
   INT/TERM/HUP; the script never creates, boots, shuts down or erases one. Both `xcodebuild` commands run under
-  `buildlock --folder <DerivedData>` (the test with `--no-slot`). A failed `simpool acquire` exits 1.
+  `buildlock --folder <DerivedData>` (the test with `--no-slot`). A failed `simpool acquire`, or a `buildlock` that
+  gives up, exits 1.
 - Fallback (public repo: `simpool` or `buildlock` not on PATH): the script's own "BChess Agent" (iPhone 17 Pro,
   latest runtime), created if missing, booted and shut down by the script, `xcodebuild` without `buildlock`; the
   marker of the one it booted is `${TMPDIR:-/tmp}/bchess-snapshot-gallery.<UDID>.booted`, outside DerivedData, so
@@ -211,13 +217,16 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   and INT/TERM/HUP, an interrupted `simpool acquire` stopped, no `simctl` lifecycle call. Fallback: create, boot,
   shutdown, `--keep-booted`/`--shutdown`, a borrowed simulator left running. The Duo pass: a `duo` lease, the page in
   `previews/duo/`, an unknown `--device`, `SIMULATOR_UDID`, `caffeinate`, and the real page script on fake manifests
-  (the folder layout, the migration of a flat gallery, both galleries surviving each other's import, a `skipped`
+  (the folder layout, the migration of a flat gallery, both galleries surviving each other's import, a partial
+  import removing the images of deleted scenarios and nothing else, a `skipped`
   card, a `documentCanvas` pair, an `imagery` pair, a blank render with and without `drawsNothing`, a forced
   appearance or locale in the scenario file, a `// gallery: allowed` locale, the partial check: a fresh gallery that
   passes it and fails the full one, the pattern matched as the test does, `--platform`, a pattern that selects
   nothing, every rule still applied to the selected cards and none to the others; an `--only` run calling it and a
   full run calling the full check, on both scripts). The gallery lock: a timeout (exit 75
-  with the holder quoted, with the pool, the fallback, `SIMULATOR_UDID` and the Mac script), a wait that ends and
+  with the holder quoted, with the pool, the fallback, `SIMULATOR_UDID` and the Mac script), `holder unknown` for an
+  ended pid, a reused pid with another start time, a malformed note and no note, a running script named by a second
+  run, `buildlock` giving up (exit 1, not 75, on both scripts), a wait that ends and
   runs, the lock held during the build, the test and the cleanup's `simpool release` (also after a signal, and after
   a Ctrl-C to the whole process group) and free within a second after, no child holding a descriptor on the lock
   file, a signal during the wait, an orphaned `xcodebuild` and a lingering child not keeping it, a bad
@@ -292,7 +301,8 @@ One entry in the scenario list, and nothing in the app:
    A scenario fails when its window's settled size differs from the requested one (BChess: the `#require` after
    `settle` in `SnapshotGalleryTests`). It swaps the host app's own shared loader for the stub too.
 3. **`scripts/preview-gallery.py`**: `--import DIR [--partial]` (replace the gallery, or only the files of an
-   `--only` run), `--check` (the full check) and `--check --only <pattern> [--platform <p>]` (the partial check of
+   `--only` run; a partial import also removes the images of scenarios the manifest no longer has, so a deleted or
+   renamed scenario leaves no stray PNG), `--check` (the full check) and `--check --only <pattern> [--platform <p>]` (the partial check of
    one run's scenarios), `--coverage-views`, `--coverage XCRESULT`; with `scripts/preview-luminance.swift` for the lit check.
    **Output layout**: only the page at the top of the output folder, everything else in subfolders:
    ```
@@ -394,7 +404,7 @@ mean luminance at least 0.05 below the light one's; an `imagery` scenario is not
 render scale of its scenario's size (the entry's `points` x `scale`: 2x; 3x for the Duo's inner poses and every card of
 the Duo pass; an entry without them fails), and
 `.preferredColorScheme` or `\.locale` anywhere in the scenario file (its `//` and `/* */` comments aside, and a `\.locale` on a
-line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images and its
+line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images (and removes those of deleted scenarios) and its
 partial check (`--check --only <pattern>`) judges those scenarios only, by every rule above; the full check covers every
 scenario of the manifest. The `--lang` folders are not checked and never reach the page. A `/develop` landing gate is
 done when the partial check of its scenarios passes; a full gallery (and `/testflight`'s full run) only when the full

@@ -19,7 +19,7 @@ allowed-tools: Read, Edit, Write, Bash, AskUserQuestion
   Store page's URLs: support `https://jean-bovet.ch/bchess/`, privacy policy
   `https://jean-bovet.ch/bchess/privacy/` — 1.0 set them; should `check` find one missing, set it with
   `app-store metadata --app "BChess (iOS)" --version <v> --support-url https://jean-bovet.ch/bchess/ --privacy-url https://jean-bovet.ch/bchess/privacy/`
-  instead of asking.
+  instead of asking. A bare URL (no `<l>=`), as here, sets every locale.
 - The privacy manifest is `Shared/PrivacyInfo.xcprivacy`, bundled by both apps: UserDefaults
   (CA92.1) and file timestamps (C617.1).
 - `main` requires pull requests (a GitHub rule): the notes commit of §5 goes through one; never push

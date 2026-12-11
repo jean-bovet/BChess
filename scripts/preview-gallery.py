@@ -4,7 +4,8 @@ The snapshot test (BChessGalleryTests/SnapshotGalleryTests) writes `<slug>.png`,
 `manifest.json` into a directory; this script imports them into previews/ (gitignored) and builds
 previews/index.html, one card per scenario with light and dark side by side, grouped as the manifest says.
 
-    scripts/preview-gallery.py --import DIR [--partial]   # replace the gallery (--partial: only DIR's files)
+    scripts/preview-gallery.py --import DIR [--partial]   # replace the gallery (--partial: only DIR's files, and
+                                                          # the images of scenarios the manifest no longer has go)
     scripts/preview-gallery.py --import DIR --lang fr     # a language run: its PNGs into <platform>/fr/, nothing else
     scripts/preview-gallery.py --check                    # the full check: every scenario complete and correctly lit
     scripts/preview-gallery.py --check --only PATTERN [--platform P]   # the partial check: only an --only run's scenarios
@@ -132,7 +133,21 @@ def do_import(source, partial):
     new_manifest = read_manifest(source_manifest)
     platforms = {entry['slug']: platform_of(entry) for entry in new_manifest}
     pngs = sorted(glob.glob(os.path.join(source, '*.png')))
-    if not partial:
+    removed = 0
+    if partial:
+        # A scenario the new manifest no longer has (deleted or renamed) leaves no stray image: the light and dark PNGs
+        # of every slug the old manifest listed and the new one does not, in the old entry's folder. Language folders
+        # and files the old manifest never named are left alone.
+        current = set(platforms)
+        for entry in read_manifest(MANIFEST):
+            if entry['slug'] in current:
+                continue
+            for tail in ('.png', '.dark.png'):
+                path = os.path.join(OUT, platform_of(entry), entry['slug'] + tail)
+                if os.path.isfile(path):
+                    os.remove(path)
+                    removed += 1
+    else:
         # Only what this tool placed: the PNGs of the folders the manifests name, the manifest and the page
         for folder in image_folders(read_manifest(MANIFEST), new_manifest):
             for name in os.listdir(os.path.join(OUT, folder)):
@@ -158,6 +173,8 @@ def do_import(source, partial):
                    and any(os.path.isfile(os.path.join(OUT, platform_of(e), e['slug'] + tail)) for tail in ('.png', '.dark.png')))
         suffix = f': {len(fresh)} card(s) rendered, {kept} kept from earlier imports'
     print(f'imported {len(pngs)} image(s) into {os.path.relpath(OUT, REPO)}/{suffix}')
+    if removed:
+        print(f'removed {removed} image(s) of scenarios the manifest no longer has')
 
 
 def do_import_language(source, lang):

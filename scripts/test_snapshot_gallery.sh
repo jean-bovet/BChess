@@ -21,7 +21,7 @@ setup() {   # $1 = state of the "BChess Agent" simulator: Booted | Shutdown | mi
     mkdir -p "$T/bin"
     export TMPDIR="$T" STUB_LOG="$T/calls.log" STUB_STATE="$T/state" BCHESS_SNAPSHOT_DD="$T/dd" BCHESS_SNAPSHOT_KILL_GRACE=1 \
         STUB_UDID="$UDID" BCHESS_SNAPSHOT_LOCK="$T/gallery.lock"
-    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER STUB_BOUNDARY BCHESS_SNAPSHOT_LOCK_WAIT
+    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER STUB_BOUNDARY STUB_BUILDLOCK_GIVEUP BCHESS_SNAPSHOT_LOCK_WAIT
     : > "$STUB_LOG"
     # probe NAME: appends "NAME fd9=open|closed lockfile=open|closed lock=held|free" to probe.log: whether the stub
     # inherited a descriptor 9 or any descriptor on the gallery lock file, and whether the lock is held at that moment
@@ -128,6 +128,8 @@ STUB
 #!/bin/bash
 echo "buildlock $*" >> "$STUB_LOG"
 . "$TMPDIR/probe.sh"; probe buildlock
+# STUB_BUILDLOCK_GIVEUP: no build slot (or folder) within the wait, buildlock's own 75, the command never runs
+[ -n "${STUB_BUILDLOCK_GIVEUP:-}" ] && { echo "buildlock: gave up waiting" >&2; exit 75; }
 log=""
 while [ "$1" != -- ]; do
     case "$1" in --log) log="$2"; shift 2 ;; --folder|--wait) shift 2 ;; *) shift ;; esac
@@ -246,6 +248,18 @@ pool_failed_expects() {   # $1 = case, $2 = status
 pool_build_fails() { pool_setup; STUB_BUILD_FAIL=1 gallery --no-open; pool_failed_expects pool_build_fails $?
     expect pool_build_fails "no test started" not_called "xcodebuild test-without-building"; }
 pool_test_fails() { pool_setup; STUB_TEST_MODE=fail gallery --no-open; pool_failed_expects pool_test_fails $?; }
+# 75 means the gallery lock only: buildlock giving up (its own 75) ends the run with 1, on both scripts
+buildlock_gives_up() {
+    pool_setup
+    STUB_BUILDLOCK_GIVEUP=1 gallery --no-open; local status=$?
+    pool_failed_expects buildlock_gives_up "$status"
+    expect buildlock_gives_up "exits 1 (not buildlock's 75)" [ "$status" = 1 ]
+    expect buildlock_gives_up "nothing imported" bash -c '! grep -q -e "--import" "$0" 2> /dev/null' "$T/pg.log"
+    mac_setup
+    STUB_BUILDLOCK_GIVEUP=1 mac --no-open; status=$?
+    expect buildlock_gives_up "Mac: exits 1 (not buildlock's 75)" [ "$status" = 1 ]
+    expect buildlock_gives_up "Mac: nothing imported" test ! -e "$T/imported.txt"
+}
 pool_check_fails() { pool_setup; STUB_CHECK=fail gallery --no-open; pool_failed_expects pool_check_fails $?
     expect pool_check_fails "said CHECK FAILED" grep -q "CHECK FAILED" "$T/out.log"; }
 
@@ -558,6 +572,31 @@ partial_counts() {   # a partial import says how many cards it rendered and how 
     mkdir -p "$T/fr"; cp "$T/all/alpha.png" "$T/all/manifest.json" "$T/fr/"
     $PAGE --import "$T/fr" --lang fr > "$T/lang.log" 2>&1
     expect partial_counts "a language import prints no such suffix" bash -c '! grep -q "kept from earlier imports" "$0"' "$T/lang.log"
+    cd "$ROOT" || return; rm -rf "$T"
+}
+
+partial_drops_deleted() {   # a partial import removes the images of scenarios its manifest no longer has, nothing else
+    page_setup
+    cd "$TREE" || return
+    fake_run "$T/all" "alpha:" "beta:" "gamma:" "delta:duo-inner"
+    $PAGE --import "$T/all" > "$T/full.log" 2>&1
+    mkdir -p previews/iphone/fr; cp "$T/all/beta.png" previews/iphone/fr/
+    cp "$T/all/alpha.png" previews/iphone/notes.png
+    # The run renders alpha only; beta and delta were deleted from the scenarios
+    mkdir -p "$T/one"; cp "$T/all/alpha.png" "$T/all/alpha.dark.png" "$T/one/"
+    python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); json.dump([e for e in m if e["slug"] not in ("beta", "delta")], open(sys.argv[2], "w"))' \
+        "$T/all/manifest.json" "$T/one/manifest.json"
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1; local status=$?
+    expect partial_drops_deleted "exits zero" [ "$status" = 0 ]
+    expect partial_drops_deleted "the deleted card's images are gone" bash -c '[ ! -e previews/iphone/beta.png ] && [ ! -e previews/iphone/beta.dark.png ]'
+    expect partial_drops_deleted "also in another platform folder" bash -c '[ ! -e previews/duo-inner/delta.png ] && [ ! -e previews/duo-inner/delta.dark.png ]'
+    expect partial_drops_deleted "says how many it removed" grep -qx "removed 4 image(s) of scenarios the manifest no longer has" "$T/partial.log"
+    expect partial_drops_deleted "a card the manifest still has is kept" bash -c '[ -e previews/iphone/gamma.png ] && [ -e previews/iphone/gamma.dark.png ]'
+    expect partial_drops_deleted "the rendered card is there" test -e previews/iphone/alpha.dark.png
+    expect partial_drops_deleted "a language folder is left alone" test -e previews/iphone/fr/beta.png
+    expect partial_drops_deleted "a file no manifest named is left alone" test -e previews/iphone/notes.png
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1
+    expect partial_drops_deleted "nothing left to remove: no such line" bash -c '! grep -q "^removed" "$0"' "$T/partial.log"
     cd "$ROOT" || return; rm -rf "$T"
 }
 
@@ -1089,10 +1128,13 @@ wait_for() {   # $1 = seconds, rest = condition: retried every 0.1 s
     "$@"
 }
 dead_pid() { sh -c 'echo $$'; }
+# A process's start time as the script records it (`LC_ALL=C ps -o lstart=`, whitespace normalised)
+proc_start() { LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | tr -s ' \t' ' ' | sed 's/^ //; s/ $//'; }
 HOLDER_LINE=""
-hold_lock() {   # $1 = seconds, $2 = pid of the recorded holder (default: a dead one); holds the lock like another run's xcodebuild
-    HOLDER_LINE="pid ${2:-$(dead_pid)} · /somewhere/else · since 2026-12-01 10:00:00"
-    echo "$HOLDER_LINE" > "$BCHESS_SNAPSHOT_LOCK"
+hold_lock() {   # $1 = seconds, $2 = the recorded note (default: this test's own pid with its real start time, a live
+    # holder the script must name); holds the lock like another run
+    HOLDER_LINE="${2-pid $$ · /somewhere/else · since $(proc_start $$)}"
+    printf '%s\n' "$HOLDER_LINE" > "$BCHESS_SNAPSHOT_LOCK"
     /usr/bin/lockf -k "$BCHESS_SNAPSHOT_LOCK" sleep "$1" > /dev/null 2>&1 &
     HOLDER=$!
     wait_for 5 lock_held
@@ -1108,7 +1150,7 @@ run_script() {   # $1 = gallery|mac, rest = arguments: the script in the backgro
 }
 first_line_is_holder() {   # $1 = the script's pid
     [ "$(head -n 1 "$BCHESS_SNAPSHOT_LOCK")" = "pid $1 · $TREE · since $(sed -n '1s/.* since //p' "$BCHESS_SNAPSHOT_LOCK")" ] \
-        && head -n 1 "$BCHESS_SNAPSHOT_LOCK" | grep -q "since [0-9]\{4\}-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]$"
+        && head -n 1 "$BCHESS_SNAPSHOT_LOCK" | grep -q "since [A-Z][a-z][a-z] [A-Z][a-z][a-z] [0-9]\{1,2\} [0-9][0-9]:[0-9][0-9]:[0-9][0-9] [0-9]\{4\}$"
 }
 
 lock_times_out() {
@@ -1119,23 +1161,45 @@ lock_times_out() {
     expect lock_times_out "exits 75" [ "$status" = 75 ]
     expect lock_times_out "says it waits, quoting the holder" grep -q -F "waiting for another gallery run (up to 1 s): $HOLDER_LINE" "$T/out.log"
     expect lock_times_out "says it gave up, quoting the holder" grep -q -F "another gallery run still holds the lock after 1 s: $HOLDER_LINE" "$T/out.log"
-    expect lock_times_out "notes that the holder has ended" grep -q "that run has ended; lsof $BCHESS_SNAPSHOT_LOCK names the process still holding the lock" "$T/out.log"
     expect lock_times_out "no simulator leased" not_called "simpool acquire"
     expect lock_times_out "no xcodebuild" not_called xcodebuild
-    # A live holder carries no "has ended" note
+}
+
+lock_holder_unknown() {   # a note that no longer names the holder is never quoted: `holder unknown`
+    local dead note n status
+    dead="$(dead_pid)"
+    for note in "pid $dead · /somewhere/else · since $(proc_start $$)" \
+                "pid $$ · /somewhere/else · since Mon Jan 1 00:00:00 2001" \
+                "pid $$ junk · /somewhere/else · since $(proc_start $$)" \
+                "this is not a note" ""; do
+        case "$note" in
+            "pid $dead "*) n="ended pid" ;; *2001) n="reused pid, another start time" ;; *junk*) n="malformed pid field" ;;
+            "this is"*) n="malformed note" ;; *) n="no note" ;;
+        esac
+        pool_setup
+        hold_lock 30 "$note"
+        BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?
+        drop_lock
+        expect "lock_holder_unknown[$n]" "exits 75" [ "$status" = 75 ]
+        expect "lock_holder_unknown[$n]" "waits for an unknown holder" grep -q -F "waiting for another gallery run (up to 1 s): holder unknown" "$T/out.log"
+        expect "lock_holder_unknown[$n]" "gives up on an unknown holder" grep -q -F "still holds the lock after 1 s: holder unknown" "$T/out.log"
+        if [ -n "$note" ]; then
+            expect "lock_holder_unknown[$n]" "the note is never quoted" bash -c '! grep -q -F "$1" "$0"' "$T/out.log" "$note"
+        fi
+        rm -rf "$T"
+    done
+}
+
+lock_names_running_holder() {   # a running script's own note validates: a second run names it
     pool_setup
-    hold_lock 30 "$$"
-    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?
-    drop_lock
-    expect lock_times_out "a live holder: exits 75" [ "$status" = 75 ]
-    expect lock_times_out "a live holder: no ended note" bash -c '! grep -q "has ended" "$0"' "$T/out.log"
-    # An empty lock file: the holder is not recorded
-    pool_setup
-    /usr/bin/lockf -k "$BCHESS_SNAPSHOT_LOCK" sleep 30 > /dev/null 2>&1 & HOLDER=$!
-    wait_for 5 lock_held
-    BCHESS_SNAPSHOT_LOCK_WAIT=1 gallery --no-open; status=$?
-    drop_lock
-    expect lock_times_out "no record: says so" grep -q "holder not recorded" "$T/out.log"
+    STUB_TEST_BLOCK=1 run_script gallery --no-open
+    local pid=$PID status
+    wait_for 10 test -s "$T/xcb.pid"
+    BCHESS_SNAPSHOT_LOCK_WAIT=1 "$TREE/scripts/snapshot-gallery.sh" --no-open > "$T/second.log" 2>&1; status=$?
+    kill -TERM "$pid"; wait "$pid" 2> /dev/null
+    expect lock_names_running_holder "the second run exits 75" [ "$status" = 75 ]
+    expect lock_names_running_holder "it names the first run's pid, checkout and start time" \
+        grep -q -F "still holds the lock after 1 s: pid $pid · $TREE · since " "$T/second.log"
 }
 
 lock_times_out_fallback() {
@@ -1473,11 +1537,11 @@ STUB
 }
 
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
-pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails pool_check_fails
+pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails buildlock_gives_up pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
-pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
+pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_drops_deleted partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
-lock_times_out lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
+lock_times_out lock_holder_unknown lock_names_running_holder lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
 missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi
