@@ -575,6 +575,31 @@ partial_counts() {   # a partial import says how many cards it rendered and how 
     cd "$ROOT" || return; rm -rf "$T"
 }
 
+partial_drops_deleted() {   # a partial import removes the images of scenarios its manifest no longer has, nothing else
+    page_setup
+    cd "$TREE" || return
+    fake_run "$T/all" "alpha:" "beta:" "gamma:" "delta:duo-inner"
+    $PAGE --import "$T/all" > "$T/full.log" 2>&1
+    mkdir -p previews/iphone/fr; cp "$T/all/beta.png" previews/iphone/fr/
+    cp "$T/all/alpha.png" previews/iphone/notes.png
+    # The run renders alpha only; beta and delta were deleted from the scenarios
+    mkdir -p "$T/one"; cp "$T/all/alpha.png" "$T/all/alpha.dark.png" "$T/one/"
+    python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); json.dump([e for e in m if e["slug"] not in ("beta", "delta")], open(sys.argv[2], "w"))' \
+        "$T/all/manifest.json" "$T/one/manifest.json"
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1; local status=$?
+    expect partial_drops_deleted "exits zero" [ "$status" = 0 ]
+    expect partial_drops_deleted "the deleted card's images are gone" bash -c '[ ! -e previews/iphone/beta.png ] && [ ! -e previews/iphone/beta.dark.png ]'
+    expect partial_drops_deleted "also in another platform folder" bash -c '[ ! -e previews/duo-inner/delta.png ] && [ ! -e previews/duo-inner/delta.dark.png ]'
+    expect partial_drops_deleted "says how many it removed" grep -qx "removed 4 image(s) of scenarios the manifest no longer has" "$T/partial.log"
+    expect partial_drops_deleted "a card the manifest still has is kept" bash -c '[ -e previews/iphone/gamma.png ] && [ -e previews/iphone/gamma.dark.png ]'
+    expect partial_drops_deleted "the rendered card is there" test -e previews/iphone/alpha.dark.png
+    expect partial_drops_deleted "a language folder is left alone" test -e previews/iphone/fr/beta.png
+    expect partial_drops_deleted "a file no manifest named is left alone" test -e previews/iphone/notes.png
+    $PAGE --import "$T/one" --partial > "$T/partial.log" 2>&1
+    expect partial_drops_deleted "nothing left to remove: no such line" bash -c '! grep -q "^removed" "$0"' "$T/partial.log"
+    cd "$ROOT" || return; rm -rf "$T"
+}
+
 partial_check() {   # --check --only PATTERN [--platform P]: judges only the run's scenarios, so a fresh gallery passes
     page_setup
     cd "$TREE" || return
@@ -1514,7 +1539,7 @@ STUB
 ALL="fallback_run fallback_keep_booted fallback_borrowed fallback_test_fails
 pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails buildlock_gives_up pool_check_fails
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
-pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
+pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_drops_deleted partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
 lock_times_out lock_holder_unknown lock_names_running_holder lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
 missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
