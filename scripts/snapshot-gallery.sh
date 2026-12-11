@@ -24,8 +24,8 @@
 #
 # One gallery run per repo (also against snapshot-mac.sh): the run takes scripts/gallery-common.sh's lock before the
 # lease, the fallback's simulator and the first build, and waits up to BCHESS_SNAPSHOT_LOCK_WAIT seconds (default 600)
-# for another run; exit 75 when that runs out. The lock outlives the script for as long as an xcodebuild it started
-# runs. --shutdown renders nothing and takes no lock.
+# for another run; exit 75 when that runs out. A holder process keeps the lock through the cleanup and lets go when the
+# script exits, killed or not. --shutdown renders nothing and takes no lock.
 #
 # The simulator comes from the machine-wide pool when `simpool` and `buildlock` are both on PATH: `simpool acquire
 # --spec iphone` (iPhone 17 Pro, iOS 27.0) leases a booted simulator to this script, waiting when the pool is full,
@@ -87,8 +87,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
 if [[ $ONLY_SHUTDOWN == 0 ]]; then take_gallery_lock; fi
-# Foreground simctl calls close the lock's descriptor 9: a simulator left booted by --keep-booted must not hold it.
-simctl() { xcrun simctl "$@" 9>&-; }
+simctl() { xcrun simctl "$@"; }
 
 # The machine-wide simulator pool and build lock, when both are installed.
 POOL=0
@@ -164,7 +163,7 @@ for _ in $(seq 1 40); do
   [[ -z "$OTHERS" ]] && break
   echo "Another simulator is booted; waiting 15 s (it is not ours to stop):" >&2
   echo "$OTHERS" >&2
-  sleep 15 9>&- &   # in the background and waited for: a signal ends the wait at once
+  sleep 15 &   # in the background and waited for: a signal ends the wait at once
   wait $!
 done
 if [[ -n "$OTHERS" ]]; then
@@ -195,7 +194,7 @@ cleanup() {
     # A lease granted while the script was being signalled is given back too.
     if [[ -n "$LEASE_OUT" ]]; then LEASED="$(cat "$LEASE_OUT" 2>/dev/null || true)"; fi
     if [[ -n "$LEASED" ]]; then
-      simpool release "$LEASED" --app "$APP_BUNDLE_ID" 9>&- \
+      simpool release "$LEASED" --app "$APP_BUNDLE_ID" \
         || { echo "Could not give simulator $LEASED back to the pool (simpool status)." >&2; status=1; }
     fi
   # A simulator that was already booted when we started, or one the caller asked to keep, stays up.
@@ -239,7 +238,7 @@ elif [[ $POOL == 1 ]]; then
   LEASE_OUT="$WORK/lease"
   : > "$LEASE_OUT"
   rc=0
-  simpool acquire --spec "$DEVICE" --pid $$ > "$LEASE_OUT" < /dev/null 9>&- &
+  simpool acquire --spec "$DEVICE" --pid $$ > "$LEASE_OUT" < /dev/null &
   CHILD=$!
   wait "$CHILD" || rc=$?
   CHILD=""
@@ -299,4 +298,4 @@ if [[ $CHECK_ENGLISH == 1 ]]; then python3 scripts/preview-gallery.py --check ${
 rm -f "$LOG"
 [[ $POOL == 1 ]] && BOOT_LABEL=lease || BOOT_LABEL=boot
 echo "timings: $BOOT_LABEL $(elapsed "$T0" "$T_BOOT"), build $(elapsed "$T_BOOT" "$T_BUILD"), test $(elapsed "$T_BUILD" "$T_TEST"), total $(elapsed "$T0" "$(now)")"
-if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html" 9>&-; fi
+if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html"; fi

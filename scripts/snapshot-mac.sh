@@ -21,7 +21,7 @@
 # container. Under `buildlock` (when it is on PATH) the xcodebuild run holds the DerivedData lock (with a build slot)
 # inside a second lock, without a slot, on the app's container, so two worktrees never run the hosted app at once.
 # One gallery run per repo, also against snapshot-gallery.sh: the run takes scripts/gallery-common.sh's lock first (waits
-# up to BCHESS_SNAPSHOT_LOCK_WAIT seconds, default 600; exit 75 when that runs out); xcodebuild inherits it.
+# up to BCHESS_SNAPSHOT_LOCK_WAIT seconds, default 600; exit 75 when that runs out); its holder process lets go when this script exits.
 # DerivedData: BCHESS_SNAPSHOT_DD, as the iOS gallery (a Mac build lives beside the iOS one in it).
 # The Mac stays awake for the whole run (`caffeinate -dims`, bound to this process).
 set -euo pipefail
@@ -97,4 +97,4 @@ done
 if [[ $CHECK_ENGLISH == 1 ]]; then PREVIEW_GALLERY_OUT="$OUT" python3 scripts/preview-gallery.py --check ${ONLY:+--only "$ONLY"}; fi
 rm -f "$LOG"
 echo "timings: build+test $(elapsed "$T0" "$T_TEST"), total $(elapsed "$T0" "$(now)")"
-if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html" 9>&-; fi
+if [[ $OPEN_PAGE == 1 ]]; then open "$OUT/index.html"; fi
