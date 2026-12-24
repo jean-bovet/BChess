@@ -108,6 +108,10 @@ never "nothing new". §6 then writes the notes from what the app does, not from 
 Ask the version question of §4 now, in one `AskUserQuestion` call, unless `$ARGUMENTS` gave it.
 CloudKit has its own slot below.
 
+**Companion deploy prerequisites** (only when the repo has one, §7; BChess has none): check here that it can
+run — its config file present (test for it, never read or print it), its tool installed (`command -v`) —
+so a deploy failure cannot come after the release commit. Missing: stop and tell Jean.
+
 **CloudKit Production.** TestFlight builds sync against Production, which is deployed by hand in
 the CloudKit Console. When the app syncs through CloudKit (stated below), verify the Production
 schema on **every** run, resumes included, before anything is committed or pushed: never only when

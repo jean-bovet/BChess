@@ -73,10 +73,9 @@ The marketing version is `MARKETING_VERSION` in the project, `BChess.xcodeproj` 
 git grep -h MARKETING_VERSION <candidate> -- BChess.xcodeproj
 ```
 
-It must match the App Store version being prepared (`app-store status`) and be above the live version
-(1.0 or later).
-
-Read the candidate's version, then:
+Read the candidate's version. It must be above the live App Store version (1.0 or later), and match the
+version being prepared there when one already exists (`app-store status --app "BChess (iOS)"`, on both
+platforms); otherwise stop. Then:
 
 ```bash
 git rev-parse -q --verify "v<version>^{commit}"       # the version's tag, if any
@@ -251,7 +250,9 @@ The notes commit lands after the candidate on `main`; the tag in §7 still goes 
 
 ```bash
 app-store status --app "BChess (iOS)"
-# The page, from AppStore/ (only when AppStore/ changed, or check reports a locale missing something): per platform, every locale
+# The page, from AppStore/ (only when AppStore/ changed, or check reports a locale missing something): per platform, every locale.
+# metadata needs the version to exist. status shows it already does (a resumed release, a version created earlier):
+# run this loop here, before prepare. prepare will create it: run prepare first, then this loop, then prepare again.
 for p in ios mac; do   # ios -> --platform IOS, mac -> --platform MAC_OS
   app-store metadata --app "BChess (iOS)" --platform <IOS|MAC_OS> --version <version> \
       --add-locale fr-FR --add-locale de-DE --add-locale it --add-locale ar-SA --add-locale he \
@@ -278,9 +279,11 @@ Jean's manual step in App Store Connect (App Store Version Release), listed belo
 `status` before the §8 report. A first release skips `prepare` and fills the page with
 `app-store metadata`, `age-rating` and `screenshots` instead; BChess's (1.0) is behind it, so `prepare` always runs.
 
-**A new page locale** is added with `app-store metadata --add-locale <l> --name <l>=BChess` (each new locale
-needs its name), then `prepare` runs again so it gets its What's New (above, `metadata` runs before `prepare`
-for that reason). `--add-locale` does nothing for a locale the version already has, so the same commands serve
+**A new page locale** is added with `app-store metadata --app "BChess (iOS)" --platform <IOS|MAC_OS> --version
+<version> --add-locale <l> --name <l>=BChess` (each new locale needs its name). `metadata` needs the version to
+exist: when it already does (a resumed release, a version created earlier), run that call **before** `prepare`, so
+one pass gives the new locale its What's New; when `prepare` creates the version, run `metadata` after it, then
+`prepare` again. `--add-locale` does nothing for a locale the version already has, so the same commands serve
 every release.
 
 **Screenshots: you upload them, Jean only approves.** When §3 or §2b says screenshots need updating, or `check`
