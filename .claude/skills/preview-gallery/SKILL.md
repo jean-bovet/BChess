@@ -43,6 +43,11 @@ iPad and Duo scripts refuse `--lang` for a language but English without `--only`
 decided by Jean):** `scripts/snapshot-mac.sh --lang` renders every Mac card without `--only`, because the Mac gallery
 is only six windows; it is still a language run (no page, no check), never a language gallery page. No scenario forces a language (the language comes from `xcodebuild`).
 
+A repo without store captures per language may offer the review run as its own option instead (a right-to-left
+review pass, say `--review-lang <lang>`, in that language's region), under the same rules: `--only` required, no
+import, page or check, and its output outside `previews/` (a build folder such as `.build/rtl-review/<lang>/`,
+emptied first, never checked in). BChess has store captures per language, so its review runs use `--lang`.
+
 **The review set** is what a language run renders, one list for the store slides' captures and for the screens whose
 words or direction the catalog changes (slugs, passed to `--only` as a comma-separated list):
 
@@ -150,9 +155,16 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
 - **A partial run checks only what it rendered.** An `--only` run (both scripts) ends with the **partial check**,
   `preview-gallery.py --check --only <pattern>` (`--platform <p>` narrows it to one platform folder): only the
   scenarios the pattern selects (the snapshot test's own filter) are judged, by every rule of the gate, and only their
-  images, so it passes in a fresh worktree with no earlier gallery; a pattern that selects nothing fails. That is how
+  images, so it passes in a fresh worktree with no earlier gallery. A scope that selects nothing (an `--only` that
+  names no scenario, an empty or unknown platform) fails: it never passes with zero cards. That is how
   `/develop`'s landing gate runs, and it prints `CHECK OK [en] (partial): <n> cards, …`. The **full check** (every
   scenario of the pass) follows a run without `--only`: `/testflight`'s full run, or a full gallery run by hand.
+- **A run of several platforms checks each pass, then the whole.** After each platform's import the script runs
+  that platform's partial check (`--check --platform <p>`), so a stale folder of a platform still due in the run
+  never stops an earlier pass; one full check follows the last import. An `--only` run ends each pass with
+  `--check --only <pattern> --platform <p>` and no full check. In BChess every script run is one pass with one
+  import into its own gallery folder (`previews/`, `previews/duo/`, `previews/ipad/`, `previews/mac/`), so each
+  run ends with one check, of that gallery.
 - **One gallery run at a time per repo**: both scripts (an iPhone, iPad or Duo run and a Mac run exclude each other)
   take an `flock(2)` lock on `snapshot-gallery.lock` in the shared git directory
   (`git rev-parse --git-common-dir`, so every worktree meets on it; `BCHESS_SNAPSHOT_LOCK` overrides the path), in
@@ -175,7 +187,12 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   cleanup has given the lease back or shut the fallback's simulator down, and a script killed with `KILL` frees it
   within a second even while an orphaned `xcodebuild` still renders (that one still holds the DerivedData folder
   through `buildlock`). No child (`xcodebuild`, `buildlock`, `simpool`, `simctl`, `open`) inherits a descriptor on
-  the lock file. Independent clones have their own git directory and so their own lock: give the
+  the lock file. A stop signal can reach a script twice (directly, and passed on by a holder it runs under, or by a
+  caller that signals both the process group and the script): the cleanup takes an INT, TERM or HUP within 2 s of
+  its start for a copy of the first signal and ignores it, so the lease release is not cut short; a later one stops
+  the cleanup. **Not yet in BChess's script** (issue #100): its holder passes nothing on, so a plain Ctrl-C arrives
+  once, but `cleanup` in `scripts/snapshot-gallery.sh` resets the INT, TERM and HUP traps when it starts, so a
+  second signal, even a copy within 2 s, stops it before the lease is given back. Independent clones have their own git directory and so their own lock: give the
   second one its own `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
@@ -276,8 +293,11 @@ One entry in the scenario list, and nothing in the app:
   render it; BChess computes it per pass in `GalleryScenario.skipReason(duoPass:ipadPass:)`), the page shows "not rendered on this pass", and `--check` accepts the missing
   pair for that reason only. Full-bleed imagery under chrome (a satellite map) does not darken in the dark
   appearance at all, so it cannot meet the pair rule either: such a card sets `imagery: true`, which waives the
-  luminance rules for that pair, and only those (the byte-identical and blank rules still apply). BChess's manifest carries all four: `skipped` (the Duo pass), and the scenario fields
-  `documentCanvas`, `drawsNothing` and `imagery`, which no card sets yet.
+  luminance rules for that pair, and only those (the byte-identical and blank rules still apply). A scenario
+  that shows a live map view on purpose sets `liveMap: true`: that declares the map for the boundary line (What a
+  repo needs, 4) and waives nothing else. `imagery` never declares a map: a map that darkens keeps its luminance
+  rules, and a screen is not excused whole because it holds one. BChess's manifest carries the first four: `skipped` (the Duo pass), and the scenario fields
+  `documentCanvas`, `drawsNothing` and `imagery`, which no card sets yet; the app has no map view, so no scenario mounts one.
 - **Dark-only entries.** A platform with no light appearance (a Watch) may mark its entries dark-only: one
   `<slug>.dark.png`, no light slot and no pair rules, but the luminance rule still applies.
 - `scripts/preview-gallery.py --coverage-views` lists view types no scenario names (informational, prints only: most
@@ -303,7 +323,7 @@ One entry in the scenario list, and nothing in the app:
 3. **`scripts/preview-gallery.py`**: `--import DIR [--partial]` (replace the gallery, or only the files of an
    `--only` run; a partial import also removes the images of scenarios the manifest no longer has, so a deleted or
    renamed scenario leaves no stray PNG), `--check` (the full check) and `--check --only <pattern> [--platform <p>]` (the partial check of
-   one run's scenarios), `--coverage-views`, `--coverage XCRESULT`; with `scripts/preview-luminance.swift` for the lit check.
+   one run's scenarios; `--check --platform <p>` alone judges one platform's pass), `--coverage-views`, `--coverage XCRESULT`; with `scripts/preview-luminance.swift` for the lit check.
    **Output layout**: only the page at the top of the output folder, everything else in subfolders:
    ```
    previews/
@@ -318,7 +338,15 @@ One entry in the scenario list, and nothing in the app:
    the PNGs of every folder but `data/` and names files by their relative path (`ipad/x.dark.png`). The
    luminance helper prints `<folder>/<file>`. A repo moving from a flat gallery migrates it in the script (every
    command first moves what is still at the top, resumably, then rebuilds the page), and `snapshot-gallery.sh`
-   reads `data/manifest.json` with a fallback to the old path. BChess's script
+   reads `data/manifest.json` with a fallback to the old path.
+   The tree above is the default. A repo that imports one platform at a time may keep a manifest and a coverage file
+   in each platform folder instead of `data/`, and report an unnamed image where it lies instead of moving it to
+   `other/`. What no layout changes: only the page at the top; one folder per platform; a full import (of the
+   whole gallery, or of one platform) clears that scope's images and keeps its coverage; `--check` lists every PNG
+   in every folder and fails on one no scenario expects, wherever it lies (the top included); the full check
+   follows the last import and covers every platform.
+   BChess keeps the default tree, once per gallery folder (`previews/`, and the Duo, iPad and Mac passes' own
+   `previews/duo/`, `previews/ipad/`, `previews/mac/`, each with its page and its `data/`); its script
    carries the migration (its lifecycle tests cover it).
    **A public repo** (BChess is one): the manifest and the page hold no absolute path, and the PNGs are written
    without metadata.
@@ -347,7 +375,14 @@ One entry in the scenario list, and nothing in the app:
    - **Boundary line**: the gallery test prints its isolation and network counters (`gallery: boundaries …`);
      `network` counts the requests that reached the app's real session past the stub. The script
      fails the run, **before anything is imported**, when the line is missing or a counter is not zero, so the
-     report's network-call count is a gate, not a note (BChess: "Run" above).
+     report's network-call count is a gate, not a note. The line must appear **exactly once** in each snapshot run's
+     log (each device and each language reads its own log): two lines, even two zero ones, fail the run too.
+     A map view (MapKit) loads its tiles outside the stub's reach, so a scenario that mounts one without the
+     `liveMap` flag counts as a crossing, named in the log; the cards that show a map on purpose are listed on
+     their own line (`gallery: declared MapKit tiles: <slugs>`), the one visible exception. A flagged scenario that
+     mounts no map fails too (drop the flag), and a canary (a bare map, mounted first) fails the run when the probe
+     sees no map view, so a zero count proves there is none rather than that the probe is disconnected
+     (BChess: "Run" above; no map view in the app, so no map probe).
    - **Lifecycle tests**: `scripts/test_snapshot_gallery.sh` runs the script against stubs of `simpool`,
      `buildlock`, `xcodebuild` and `xcrun`, with PATH limited to the stubs and the system directories (no real
      pool, build slot or simulator), and proves the lease is released on success, on a failed acquire, build,
@@ -405,7 +440,8 @@ render scale of its scenario's size (the entry's `points` x `scale`: 2x; 3x for 
 the Duo pass; an entry without them fails), and
 `.preferredColorScheme` or `\.locale` anywhere in the scenario file (its `//` and `/* */` comments aside, and a `\.locale` on a
 line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images (and removes those of deleted scenarios) and its
-partial check (`--check --only <pattern>`) judges those scenarios only, by every rule above; the full check covers every
+partial check (`--check --only <pattern>`) judges those scenarios only, by every rule above (a stray image counts only when it belongs to one of them; every other stray is
+the full check's business; a scope that matches nothing fails); the full check covers every
 scenario of the manifest. The `--lang` folders are not checked and never reach the page. A `/develop` landing gate is
 done when the partial check of its scenarios passes; a full gallery (and `/testflight`'s full run) only when the full
 check passes.

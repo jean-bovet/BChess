@@ -24,7 +24,9 @@ warnings check, the tests the plan names, and the obvious additions the repo's s
 change itself (the test files the change added or modified, a package's suite when the package changed,
 say), on every device or screen size the change affects; plus, before landing, the gallery shown to
 Jean when the look changes: only the scenarios of the screens the branch changed (the full gallery runs
-in the full run; Jean's decision, 2026-12-08). The plan's test plan ends with the
+in the full run; Jean's decision, 2026-12-08). That `--only` run ends with the gallery's partial check
+(`CHECK OK [en] (partial): <n> cards`), which judges only what it rendered and so passes in a fresh
+worktree; the full check belongs to the full run. The plan's test plan ends with the
 landing command, which names the tests that exercise the changed code and the devices. Where the script
 prints its selection (what was named, what it added), quote it in the report. Step gates never replace
 it. Independent halves (iOS and macOS, say, each with its own device and build folder) may run in
