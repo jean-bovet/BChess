@@ -21,7 +21,7 @@ setup() {   # $1 = state of the "BChess Agent" simulator: Booted | Shutdown | mi
     mkdir -p "$T/bin"
     export TMPDIR="$T" STUB_LOG="$T/calls.log" STUB_STATE="$T/state" BCHESS_SNAPSHOT_DD="$T/dd" BCHESS_SNAPSHOT_KILL_GRACE=1 \
         STUB_UDID="$UDID" BCHESS_SNAPSHOT_LOCK="$T/gallery.lock"
-    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER STUB_BOUNDARY STUB_BUILDLOCK_GIVEUP BCHESS_SNAPSHOT_LOCK_WAIT
+    unset SIMULATOR_UDID PREVIEW_GALLERY_OUT STUB_BUILD_FAIL STUB_TEST_MODE STUB_BUILD_BLOCK STUB_TEST_BLOCK STUB_ACQUIRE_FAIL STUB_ACQUIRE_BLOCK STUB_CHECK STUB_TEST_LINGER STUB_BOUNDARY STUB_BUILDLOCK_GIVEUP STUB_RELEASE_SLOW STUB_RELEASE_FAIL STUB_SHUTDOWN_SLOW STUB_BOOT_BLOCK BCHESS_SNAPSHOT_LOCK_WAIT
     : > "$STUB_LOG"
     # probe NAME: appends "NAME fd9=open|closed lockfile=open|closed lock=held|free" to probe.log: whether the stub
     # inherited a descriptor 9 or any descriptor on the gallery lock file, and whether the lock is held at that moment
@@ -34,6 +34,14 @@ probe() {
     for f in /dev/fd/*; do [ -n "$inode" ] && [ "$(/usr/bin/stat -f %i "$f" 2>/dev/null)" = "$inode" ] && file=open; done
     /usr/bin/lockf -k -s -t 0 "$BCHESS_SNAPSHOT_LOCK" true 2>/dev/null || lk=held
     echo "$1 fd9=$fd lockfile=$file lock=$lk" >> "$TMPDIR/probe.log"
+}
+# A stub that blocks as a real xcodebuild under buildlock does: it waits on a background sleep (a bash trap runs only
+# once a foreground command has ended) and takes 1 s to die on TERM. Its trap ignores the other signals first, so a
+# group signal does not shorten its death, touches "dying", and stops and reaps its sleep, so nothing is left behind.
+slow_block() {
+    trap 'trap "" INT TERM HUP; touch "$TMPDIR/dying"; kill "$S" 2>/dev/null; wait "$S" 2>/dev/null; sleep 1; exit 143' TERM
+    sleep 60 < /dev/null > /dev/null 2>&1 & S=$!
+    wait "$S"
 }
 PROBE
     if [ "$1" = missing ]; then : > "$STUB_STATE"; else echo "$1" > "$STUB_STATE"; fi
@@ -51,8 +59,12 @@ case "$2" in
             echo "    BChess Agent ($STUB_UDID) ($state)"
         fi ;;
     create) echo Shutdown > "$STUB_STATE"; echo "$STUB_UDID" ;;
-    bootstatus) echo Booted > "$STUB_STATE" ;;
-    shutdown) echo Shutdown > "$STUB_STATE" ;;
+    bootstatus)
+        [ -n "${STUB_BOOT_BLOCK:-}" ] && { echo $$ > "$TMPDIR/boot.pid"; slow_block; }
+        echo Booted > "$STUB_STATE" ;;
+    shutdown)
+        [ -n "${STUB_SHUTDOWN_SLOW:-}" ] && { touch "$TMPDIR/shutting-down"; sleep "$STUB_SHUTDOWN_SLOW"; }
+        echo Shutdown > "$STUB_STATE" ;;
 esac
 exit 0
 STUB
@@ -66,6 +78,7 @@ case "$1" in
         [ -n "${STUB_BUILD_FAIL:-}" ] && exit 1
         exit 0 ;;
     test-without-building)
+        [ "${STUB_TEST_BLOCK:-}" = slow ] && { echo $$ > "$TMPDIR/xcb.pid"; slow_block; }
         [ -n "${STUB_TEST_BLOCK:-}" ] && { echo $$ > "$TMPDIR/xcb.pid"; exec sleep 60; }
         [ "${STUB_TEST_MODE:-ok}" = fail ] && exit 1
         [ -n "${STUB_TEST_LINGER:-}" ] && { sleep 3 < /dev/null > /dev/null 2>&1 & echo $! > "$TMPDIR/linger.pid"; }
@@ -118,9 +131,16 @@ echo "simpool $*" >> "$STUB_LOG"
 case "$1" in
     acquire)
         [ -n "${STUB_ACQUIRE_FAIL:-}" ] && { echo "simpool: no simulator within the wait" >&2; exit 75; }
+        [ "${STUB_ACQUIRE_BLOCK:-}" = grant ] && { echo "77777777-0000-0000-0000-000000000000"; echo $$ > "$TMPDIR/acquire.pid"; slow_block; }
         [ -n "${STUB_ACQUIRE_BLOCK:-}" ] && { echo $$ > "$TMPDIR/acquire.pid"; exec sleep 60; }
         echo "77777777-0000-0000-0000-000000000000" ;;
-    release) ;;
+    release)
+        [ -n "${STUB_RELEASE_FAIL:-}" ] && exit 1
+        if [ -n "${STUB_RELEASE_SLOW:-}" ]; then
+            echo $$ > "$TMPDIR/release.pid"; touch "$TMPDIR/releasing"
+            sleep "$STUB_RELEASE_SLOW" < /dev/null > /dev/null 2>&1
+            echo "simpool released $2" >> "$STUB_LOG"
+        fi ;;
     *) exit 2 ;;
 esac
 STUB
@@ -263,16 +283,24 @@ buildlock_gives_up() {
 pool_check_fails() { pool_setup; STUB_CHECK=fail gallery --no-open; pool_failed_expects pool_check_fails $?
     expect pool_check_fails "said CHECK FAILED" grep -q "CHECK FAILED" "$T/out.log"; }
 
+start_signalled() {   # $1 = own|shared (own: its own session and process group, as a terminal's foreground job), rest = VAR=value
+    # for the script: the script in the background, its pid in $PID. A background job ignores SIGINT: restore it, as a
+    # terminal's Ctrl-C would reach the script.
+    local own="$1" setsid=""; shift
+    [ "$own" = own ] && setsid="os.setsid(); "
+    env "$@" python3 -c "import os, signal, sys; ${setsid}signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.argv[1], sys.argv[1:])" \
+        "$TREE/scripts/snapshot-gallery.sh" --no-open > "$T/out.log" 2>&1 &
+    PID=$!
+}
+
 pool_signalled() {   # $1 = signal, $2 = phase (acquire|build|test)
     local sig="$1" phase="$2" want block pidfile name="pool_signalled_$(echo "$1" | tr A-Z a-z)_$2"
     case "$sig" in INT) want=130 ;; TERM) want=143 ;; HUP) want=129 ;; esac
     pool_setup
     pidfile="$T/xcb.pid"
     case "$phase" in acquire) block=STUB_ACQUIRE_BLOCK; pidfile="$T/acquire.pid" ;; build) block=STUB_BUILD_BLOCK ;; test) block=STUB_TEST_BLOCK ;; esac
-    # A background job ignores SIGINT: restore it, as a terminal's Ctrl-C would reach the script.
-    env "$block=1" python3 -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.argv[1], sys.argv[1:])' \
-        "$TREE/scripts/snapshot-gallery.sh" --no-open > "$T/out.log" 2>&1 &
-    local pid=$! i
+    start_signalled shared "$block=1"
+    local pid=$PID i
     for i in $(seq 1 100); do [ -s "$pidfile" ] && break; sleep 0.1; done
     kill -"$sig" "$pid"
     for i in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
@@ -1326,6 +1354,183 @@ holder_survives_group_signal() {   # Ctrl-C reaches the whole process group: the
     expect holder_survives_group_signal "the lock is free after the cleanup" lock_free
 }
 
+# --- a repeated stop signal: the cleanup takes a copy of the first signal within 2 s for what it is and ignores it; a later one stops it ---
+
+end_status() {   # $1 = pid: waits for it, within 15 s (then kills it and fails the case), and sets $STATUS
+    wait_for 15 bash -c '! kill -0 "$0" 2>/dev/null' "$1" || { echo "FAIL ${CASE:-?}: the script did not end within 15 s"; FAILED=1; kill -KILL "$1" 2>/dev/null; }
+    wait "$1"; STATUS=$?
+}
+# await WHAT SECONDS CONDITION...: a readiness poll that fails the case when the state never shows up
+await() {
+    local what="$1" n="$2"; shift 2
+    wait_for "$n" "$@" || { echo "FAIL ${CASE:-?}: never reached: $what"; FAILED=1; }
+}
+# send SIGNAL TARGET: a delivery that must reach a live process (a group is "-pid")
+send() {
+    kill -"$1" -- "$2" 2>/dev/null || { echo "FAIL ${CASE:-?}: could not send $1 to $2"; FAILED=1; }
+}
+not_running() { [ -s "$1" ] && ! kill -0 "$(cat "$1")" 2>/dev/null; }
+out_has() { grep -q -- "$1" "$T/out.log"; }
+
+cleanup_ignores_repeated_signal() {   # a copy of the first TERM during the cleanup's grace loop: the lease is still given back
+    CASE=cleanup_ignores_repeated_signal
+    pool_setup
+    start_signalled shared STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
+    expect cleanup_ignores_repeated_signal "the lock is held during the release" lock_held
+    end_status "$pid"
+    expect cleanup_ignores_repeated_signal "exits 143" [ "$STATUS" = 143 ]
+    expect cleanup_ignores_repeated_signal "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
+    expect cleanup_ignores_repeated_signal "no \"cleanup stopped\" message" bash -c '! grep -q "cleanup stopped" "$0"' "$T/out.log"
+    wait_for 2 lock_free
+    expect cleanup_ignores_repeated_signal "the lock is free after the cleanup" lock_free
+    no_simctl_lifecycle cleanup_ignores_repeated_signal
+}
+
+cleanup_first_signal_wins() {   # INT, then TERM during the cleanup: the run ends with the first one's status
+    CASE=cleanup_first_signal_wins
+    pool_setup
+    start_signalled shared STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send INT "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
+    end_status "$pid"
+    expect cleanup_first_signal_wins "exits 130 (the first signal's), not 143" [ "$STATUS" = 130 ]
+    expect cleanup_first_signal_wins "the lease was given back" called "simpool released $POOL_UDID"
+}
+
+cleanup_ignores_group_signal() {   # a copy sent to the process group reaches the release too: it is shielded
+    CASE=cleanup_ignores_group_signal
+    pool_setup
+    start_signalled own STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=2
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
+    send TERM "-$pid"
+    end_status "$pid"
+    expect cleanup_ignores_group_signal "exits 143" [ "$STATUS" = 143 ]
+    expect cleanup_ignores_group_signal "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
+    expect cleanup_ignores_group_signal "no \"Could not give simulator\"" bash -c '! grep -q "Could not give simulator" "$0"' "$T/out.log"
+}
+
+cleanup_group_signal_in_grace_loop() {   # group signals during the grace loop kill its `sleep 0.1`: the cleanup goes on
+    CASE=cleanup_group_signal_in_grace_loop
+    pool_setup
+    start_signalled own STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID n
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send HUP "$pid"
+    await "dying" 5 test -e "$T/dying"
+    for n in 1 2 3; do send HUP "-$pid"; sleep 0.15; done
+    end_status "$pid"
+    expect cleanup_group_signal_in_grace_loop "exits 129" [ "$STATUS" = 129 ]
+    expect cleanup_group_signal_in_grace_loop "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
+    expect cleanup_group_signal_in_grace_loop "the stub xcodebuild is gone" not_running "$T/xcb.pid"
+}
+
+cleanup_signal_while_lease_is_granted() {   # the lease a signalled `simpool acquire` granted is read and given back
+    CASE=cleanup_signal_while_lease_is_granted
+    pool_setup
+    start_signalled own STUB_ACQUIRE_BLOCK=grant STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID
+    await "acquire.pid" 10 test -s "$T/acquire.pid"
+    send TERM "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
+    end_status "$pid"
+    expect cleanup_signal_while_lease_is_granted "exits 143" [ "$STATUS" = 143 ]
+    expect cleanup_signal_while_lease_is_granted "the granted lease was given back" called "simpool released $POOL_UDID"
+    expect cleanup_signal_while_lease_is_granted "no build started" not_called xcodebuild
+}
+
+cleanup_stopped_by_later_signal() {   # a copy is ignored, a signal 3 s later stops a hung release
+    CASE=cleanup_stopped_by_later_signal
+    pool_setup
+    start_signalled shared STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=30
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
+    send TERM "$pid"
+    sleep 1
+    expect cleanup_stopped_by_later_signal "the copy did not stop it" kill -0 "$pid"
+    sleep 2.2
+    SECONDS=0
+    send TERM "$pid"
+    end_status "$pid"
+    expect cleanup_stopped_by_later_signal "ended within 1 s of the last signal" [ "$SECONDS" -le 1 ]
+    expect cleanup_stopped_by_later_signal "exits 143" [ "$STATUS" = 143 ]
+    expect cleanup_stopped_by_later_signal "says the cleanup was stopped" out_has "cleanup stopped by a second signal"
+    expect cleanup_stopped_by_later_signal "the lease was not given back" not_called "simpool released"
+    expect cleanup_stopped_by_later_signal "the stub release is gone" bash -c '! kill -0 "$(cat "$0")" 2>/dev/null' "$T/release.pid"
+    wait_for 2 lock_free
+    expect cleanup_stopped_by_later_signal "the lock is free" lock_free
+}
+
+cleanup_after_normal_end() {   # a signal in the first 2 s of a normal end's cleanup is a copy: the run still ends well
+    CASE=cleanup_after_normal_end
+    pool_setup
+    start_signalled own STUB_RELEASE_SLOW=2
+    local pid=$PID
+    await "releasing" 15 test -e "$T/releasing"
+    send TERM "-$pid"
+    end_status "$pid"
+    expect cleanup_after_normal_end "exits 0" [ "$STATUS" = 0 ]
+    expect cleanup_after_normal_end "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
+    expect cleanup_after_normal_end "reached CHECK OK" out_has "CHECK OK"
+}
+
+cleanup_failed_release_after_signal() {   # a give-back that fails still ends the run with 1, signalled or not
+    CASE=cleanup_failed_release_after_signal
+    pool_setup
+    start_signalled shared STUB_TEST_BLOCK=1 STUB_RELEASE_FAIL=1
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    end_status "$pid"
+    expect cleanup_failed_release_after_signal "exits 1, not 143" [ "$STATUS" = 1 ]
+    expect cleanup_failed_release_after_signal "says so" out_has "Could not give simulator"
+}
+
+fallback_boot_signalled() {   # TERM during a hung `simctl bootstatus`: the run ends, nothing of ours is left booted
+    CASE=fallback_boot_signalled
+    setup Shutdown
+    start_signalled shared STUB_BOOT_BLOCK=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID
+    await "boot.pid" 10 test -s "$T/boot.pid"
+    SECONDS=0
+    send TERM "$pid"
+    end_status "$pid"
+    expect fallback_boot_signalled "ended within 3 s of the signal" [ "$SECONDS" -le 3 ]
+    expect fallback_boot_signalled "exits 143" [ "$STATUS" = 143 ]
+    expect fallback_boot_signalled "the stub bootstatus is gone" not_running "$T/boot.pid"
+    expect fallback_boot_signalled "the simulator is shut down" state_is Shutdown
+    expect fallback_boot_signalled "the marker is removed" test ! -e "$MARKER"
+}
+
+fallback_cleanup_ignores_repeated_signal() {   # a group TERM during the fallback's slow shutdown: the shutdown completes
+    CASE=fallback_cleanup_ignores_repeated_signal
+    setup Shutdown
+    start_signalled own STUB_TEST_BLOCK=slow STUB_SHUTDOWN_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
+    local pid=$PID
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send INT "$pid"
+    await "shutting-down" 10 test -e "$T/shutting-down"
+    send TERM "-$pid"
+    end_status "$pid"
+    expect fallback_cleanup_ignores_repeated_signal "exits 130" [ "$STATUS" = 130 ]
+    expect fallback_cleanup_ignores_repeated_signal "the shutdown completed" state_is Shutdown
+    expect fallback_cleanup_ignores_repeated_signal "the marker is removed" test ! -e "$MARKER"
+}
+
 lock_wait_signalled() {   # TERM during the wait: exit 143 at once, nothing leased
     pool_setup
     hold_lock 30
@@ -1541,7 +1746,7 @@ pool_run pool_options pool_acquire_fails pool_build_fails pool_test_fails buildl
 pool_signalled_int_acquire pool_signalled_int_build pool_signalled_int_test pool_signalled_term_test pool_signalled_hup_build
 pool_languages pool_duo pool_ipad unknown_device simulator_udid fallback_udid layout preserve skipped partial_counts partial_drops_deleted partial_check document_canvas imagery render_scale render_size_missing mac_fraction coverage_views coverage_app draws_nothing forced_appearance coexist lang_import
 mac_run mac_only mac_languages mac_test_fails mac_no_file layout_mac
-lock_times_out lock_holder_unknown lock_names_running_holder lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
+lock_times_out lock_holder_unknown lock_names_running_holder lock_times_out_fallback lock_times_out_caller_simulator lock_times_out_mac lock_waits_then_runs lock_held_and_released lock_not_inherited holder_has_no_output holder_survives_group_signal cleanup_ignores_repeated_signal cleanup_first_signal_wins cleanup_ignores_group_signal cleanup_group_signal_in_grace_loop cleanup_signal_while_lease_is_granted cleanup_stopped_by_later_signal cleanup_after_normal_end cleanup_failed_release_after_signal fallback_boot_signalled fallback_cleanup_ignores_repeated_signal lock_wait_signalled orphan_frees_lock_gallery orphan_frees_lock_mac lingering_child_frees_lock lock_bad_wait shutdown_takes_no_lock
 missing_boundary missing_boundary_mac nonzero_boundary nonzero_boundary_mac malformed_boundary mixed_boundary two_zero_boundaries stale_log_boundary language_boundary language_boundary_mac"
 for c in ${@:-$ALL}; do
     if declare -F "$c" > /dev/null; then "$c"; else echo "FAIL unknown case: $c"; FAILED=1; fi

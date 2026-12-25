@@ -82,10 +82,33 @@ if [[ $DEVICE == duo ]]; then OUT="previews/duo"; fi
 if [[ $DEVICE == ipad ]]; then OUT="previews/ipad"; fi
 export PREVIEW_GALLERY_OUT="$OUT"
 
-# The signals first: INT, TERM and HUP during the lock's wait leave nothing to clean up.
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
+# The signals first: INT, TERM and HUP during the lock's wait leave nothing to clean up (the handler exits at once).
+# From ARMED=1 (the line before `trap cleanup EXIT`) the first signal only sets a flag: the run then ends from its own
+# flow (stop_if_signalled, wait_child), so no `exit` ever runs inside the EXIT trap. A copy within 2 s of the cleanup's
+# start is ignored; a later one stops the cleanup.
+ARMED=0          # 1 from the line before `trap cleanup EXIT`
+CLEANUP_T0=""    # $SECONDS when the cleanup started (or when the first signal asked for it); empty before
+SIGNALLED=""     # the first signal's exit status (130 INT, 143 TERM, 129 HUP)
+FINISHER=""      # the running shielded release (finish), for the handler to stop
+CHILD=""         # the running xcodebuild (or simpool acquire, simctl bootstatus), stopped by the cleanup
+on_signal() {    # $1 = the signal's exit status
+  [[ $ARMED == 1 ]] || exit "$1"
+  if [[ -z $CLEANUP_T0 ]]; then CLEANUP_T0=$SECONDS; SIGNALLED=$1; return 0; fi
+  (( SECONDS - CLEANUP_T0 > 2 )) || return 0
+  echo "snapshot-gallery: cleanup stopped by a second signal (simpool status shows any lease left)" >&2
+  if [[ -n $FINISHER ]]; then pkill -KILL -P "$FINISHER" 2>/dev/null || true; kill -KILL "$FINISHER" 2>/dev/null || true; fi
+  exit "${SIGNALLED:-$1}"
+}
+set_signal_traps() { trap 'on_signal 130' INT; trap 'on_signal 143' TERM; trap 'on_signal 129' HUP; }
+stop_if_signalled() { [[ -z $SIGNALLED ]] || exit "$SIGNALLED"; }
+wait_child() {   # waits for $CHILD, looking at the flag every 0.2 s; returns the child's status
+  local rc=0
+  while kill -0 "$CHILD" 2>/dev/null; do stop_if_signalled; sleep 0.2 || true; done
+  stop_if_signalled
+  wait "$CHILD" || rc=$?
+  return "$rc"
+}
+set_signal_traps
 if [[ $ONLY_SHUTDOWN == 0 ]]; then take_gallery_lock; fi
 simctl() { xcrun simctl "$@"; }
 
@@ -174,35 +197,52 @@ fi   # fallback
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/bchess-snapshots.XXXXXX")"
 LOG="$WORK.log"   # outside $WORK: kept on a failure, deleted on a success
-CHILD=""         # the running xcodebuild (or simpool acquire), stopped by the cleanup
 LEASE_OUT=""     # the file a running `simpool acquire` prints its UDID to (read by the cleanup too)
 LEASED=""        # the pool simulator to give back
+# Runs "$@" with INT, TERM and HUP ignored (its children inherit that) and waits for it, so a copy of a stop signal
+# (also one sent to the process group) cannot cut it short; a later signal stops it (on_signal). Returns its status,
+# which goes through a file because a `wait` that a signal interrupted does not return the command's own.
+finish() {
+  local rc=""
+  rm -f "$WORK/finish.rc" || true
+  trap '' INT TERM HUP            # ignored BEFORE the fork: the child is never born with a default action
+  ( rc=0; "$@" || rc=$?; echo "$rc" > "$WORK/finish.rc" ) &
+  FINISHER=$!
+  set_signal_traps
+  while kill -0 "$FINISHER" 2>/dev/null; do wait "$FINISHER" 2>/dev/null || true; done
+  FINISHER=""
+  IFS= read -r rc < "$WORK/finish.rc" 2>/dev/null || true
+  return "${rc:-1}"
+}
 cleanup() {
-  local status=$?
-  trap - EXIT INT TERM HUP
+  local status=$? i
+  [[ -n $CLEANUP_T0 ]] || CLEANUP_T0=$SECONDS
+  trap - EXIT
+  [[ -z $SIGNALLED ]] || status=$SIGNALLED
   if [[ -n "$CHILD" ]]; then
     # TERM first (buildlock passes it on to xcodebuild); KILL after BCHESS_SNAPSHOT_KILL_GRACE seconds (10).
     kill "$CHILD" 2>/dev/null || true
-    for _ in $(seq 1 $(( ${BCHESS_SNAPSHOT_KILL_GRACE:-10} * 10 ))); do
+    for (( i = 0; i < ${BCHESS_SNAPSHOT_KILL_GRACE:-10} * 10; i++ )); do
       kill -0 "$CHILD" 2>/dev/null || break
-      sleep 0.1
+      sleep 0.1 || true
     done
     if kill -0 "$CHILD" 2>/dev/null; then kill -KILL "$CHILD" 2>/dev/null || true; fi
     wait "$CHILD" 2>/dev/null || true
   fi
   if [[ $POOL == 1 ]]; then
     # A lease granted while the script was being signalled is given back too.
-    if [[ -n "$LEASE_OUT" ]]; then LEASED="$(cat "$LEASE_OUT" 2>/dev/null || true)"; fi
+    if [[ -n "$LEASE_OUT" ]]; then IFS= read -r LEASED < "$LEASE_OUT" 2>/dev/null || true; fi
     if [[ -n "$LEASED" ]]; then
-      simpool release "$LEASED" --app "$APP_BUNDLE_ID" \
+      finish simpool release "$LEASED" --app "$APP_BUNDLE_ID" \
         || { echo "Could not give simulator $LEASED back to the pool (simpool status)." >&2; status=1; }
     fi
   # A simulator that was already booted when we started, or one the caller asked to keep, stays up.
   # A failed shutdown keeps the marker and fails the script, also after a successful run.
-  elif [[ $KEEP == 0 ]] && ! release; then status=1; fi
-  rm -rf "$WORK"
+  elif [[ $KEEP == 0 ]] && ! finish release; then status=1; fi
+  rm -rf "$WORK" || true
   exit "$status"
 }
+ARMED=1
 trap cleanup EXIT
 
 # xcodebuild, its output in $LOG: under buildlock on the DerivedData folder with the pool (a build takes a build
@@ -210,6 +250,7 @@ trap cleanup EXIT
 run_xcodebuild() {   # $1 = build|test, rest = xcodebuild arguments
   local kind="$1" rc=0 lock
   shift
+  stop_if_signalled
   if [[ $POOL == 1 ]]; then
     lock=(--folder "$DD" --log "$LOG")
     [[ $kind == test ]] && lock+=(--no-slot)
@@ -219,7 +260,7 @@ run_xcodebuild() {   # $1 = build|test, rest = xcodebuild arguments
     xcodebuild "$@" > "$LOG" 2>&1 < /dev/null &
   fi
   CHILD=$!
-  wait "$CHILD" || rc=$?
+  wait_child || rc=$?
   CHILD=""
   return "$rc"
 }
@@ -238,11 +279,12 @@ elif [[ $POOL == 1 ]]; then
   LEASE_OUT="$WORK/lease"
   : > "$LEASE_OUT"
   rc=0
+  stop_if_signalled
   simpool acquire --spec "$DEVICE" --pid $$ > "$LEASE_OUT" < /dev/null &
   CHILD=$!
-  wait "$CHILD" || rc=$?
+  wait_child || rc=$?
   CHILD=""
-  LEASED="$(cat "$LEASE_OUT")"; LEASE_OUT=""
+  IFS= read -r LEASED < "$LEASE_OUT" || true; LEASE_OUT=""
   UDID="$LEASED"
   if [[ $rc != 0 || -z "$UDID" ]]; then
     # Exit 1, not simpool's 75 (a wait that ran out): 75 here means the gallery lock's wait ran out, and a wrapper under
@@ -261,9 +303,15 @@ else
     echo "$OTHERS" >&2
     exit 1
   fi
-  # The marker is written only for a simulator the listing shows as not booted
-  if ! printf '%s\n' "$BOOTED" | grep -q -F "$UDID"; then echo "$UDID" > "$MARKER"; fi
-  simctl bootstatus "$UDID" -b > /dev/null 2>&1   # boots when needed, returns when ready
+  # A signal that killed a child above must not read as an answer: look at the flag before the marker is written
+  stop_if_signalled
+  # The marker is written only for a simulator the listing shows as not booted (a builtin match: no child to kill)
+  if [[ $BOOTED != *"$UDID"* ]]; then echo "$UDID" > "$MARKER"; fi
+  # boots when needed, returns when ready; a waited child, so a signal ends a hung boot
+  xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 < /dev/null &
+  CHILD=$!
+  wait_child
+  CHILD=""
 fi
 T_BOOT=$(now)
 run_xcodebuild build build-for-testing -project BChess.xcodeproj -scheme "BChess (iOS)" -destination "id=$UDID" \
@@ -273,6 +321,7 @@ T_BUILD=$(now)
 # One test run per language on the one build and lease; each run's PNGs in their own folder, imported right after it.
 CHECK_ENGLISH=0
 for lang in "${LANG_LIST[@]}"; do
+  stop_if_signalled
   STATUS=0
   TEST_RUNNER_BCHESS_SNAPSHOT_DIR="$WORK/png-$lang" TEST_RUNNER_BCHESS_SNAPSHOT_ONLY="$ONLY" \
   TEST_RUNNER_BCHESS_SNAPSHOT_DEVICE="$DEVICE" \
@@ -283,6 +332,7 @@ for lang in "${LANG_LIST[@]}"; do
   T_TEST=$(now)
   [[ ${#LANG_LIST[@]} -gt 1 ]] && echo "language: $lang"
   grep -E '^gallery: |error:|Test run with' "$LOG" | sed 's/^/  /' || true
+  stop_if_signalled   # a group signal may have killed the grep above: the import below must not run after a stop
   [[ $STATUS == 0 ]] || fail "the snapshot test ($lang)"
   grep -q '^gallery: [0-9]* scenario' "$LOG" || fail "the snapshot test (no scenario was rendered, $lang)"
   require_boundary_line "$LOG" "$lang" || fail "the boundary line ($lang)"
@@ -293,6 +343,7 @@ for lang in "${LANG_LIST[@]}"; do
     python3 scripts/preview-gallery.py --import "$WORK/png-$lang" --lang "$lang"
   fi
 done
+stop_if_signalled
 # An --only run ends with the partial check (its scenarios only: it passes in a fresh worktree), a full run with the full one
 if [[ $CHECK_ENGLISH == 1 ]]; then python3 scripts/preview-gallery.py --check ${ONLY:+--only "$ONLY"}; fi
 rm -f "$LOG"
