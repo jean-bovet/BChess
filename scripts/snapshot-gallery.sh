@@ -332,6 +332,7 @@ for lang in "${LANG_LIST[@]}"; do
   T_TEST=$(now)
   [[ ${#LANG_LIST[@]} -gt 1 ]] && echo "language: $lang"
   grep -E '^gallery: |error:|Test run with' "$LOG" | sed 's/^/  /' || true
+  stop_if_signalled   # a group signal may have killed the grep above: the import below must not run after a stop
   [[ $STATUS == 0 ]] || fail "the snapshot test ($lang)"
   grep -q '^gallery: [0-9]* scenario' "$LOG" || fail "the snapshot test (no scenario was rendered, $lang)"
   require_boundary_line "$LOG" "$lang" || fail "the boundary line ($lang)"

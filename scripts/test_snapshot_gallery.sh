@@ -1356,22 +1356,32 @@ holder_survives_group_signal() {   # Ctrl-C reaches the whole process group: the
 
 # --- a repeated stop signal: the cleanup takes a copy of the first signal within 2 s for what it is and ignores it; a later one stops it ---
 
-end_status() {   # $1 = pid: waits for it, within 15 s, and sets $STATUS
-    wait_for 15 bash -c '! kill -0 "$0" 2>/dev/null' "$1"
+end_status() {   # $1 = pid: waits for it, within 15 s (then kills it and fails the case), and sets $STATUS
+    wait_for 15 bash -c '! kill -0 "$0" 2>/dev/null' "$1" || { echo "FAIL ${CASE:-?}: the script did not end within 15 s"; FAILED=1; kill -KILL "$1" 2>/dev/null; }
     wait "$1"; STATUS=$?
+}
+# await WHAT SECONDS CONDITION...: a readiness poll that fails the case when the state never shows up
+await() {
+    local what="$1" n="$2"; shift 2
+    wait_for "$n" "$@" || { echo "FAIL ${CASE:-?}: never reached: $what"; FAILED=1; }
+}
+# send SIGNAL TARGET: a delivery that must reach a live process (a group is "-pid")
+send() {
+    kill -"$1" -- "$2" 2>/dev/null || { echo "FAIL ${CASE:-?}: could not send $1 to $2"; FAILED=1; }
 }
 not_running() { [ -s "$1" ] && ! kill -0 "$(cat "$1")" 2>/dev/null; }
 out_has() { grep -q -- "$1" "$T/out.log"; }
 
 cleanup_ignores_repeated_signal() {   # a copy of the first TERM during the cleanup's grace loop: the lease is still given back
+    CASE=cleanup_ignores_repeated_signal
     pool_setup
     start_signalled shared STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -TERM "$pid"
-    wait_for 5 test -e "$T/dying"
-    kill -TERM "$pid"
-    wait_for 5 test -e "$T/releasing"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
     expect cleanup_ignores_repeated_signal "the lock is held during the release" lock_held
     end_status "$pid"
     expect cleanup_ignores_repeated_signal "exits 143" [ "$STATUS" = 143 ]
@@ -1383,26 +1393,28 @@ cleanup_ignores_repeated_signal() {   # a copy of the first TERM during the clea
 }
 
 cleanup_first_signal_wins() {   # INT, then TERM during the cleanup: the run ends with the first one's status
+    CASE=cleanup_first_signal_wins
     pool_setup
     start_signalled shared STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -INT "$pid"
-    wait_for 5 test -e "$T/dying"
-    kill -TERM "$pid"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send INT "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
     end_status "$pid"
     expect cleanup_first_signal_wins "exits 130 (the first signal's), not 143" [ "$STATUS" = 130 ]
     expect cleanup_first_signal_wins "the lease was given back" called "simpool released $POOL_UDID"
 }
 
 cleanup_ignores_group_signal() {   # a copy sent to the process group reaches the release too: it is shielded
+    CASE=cleanup_ignores_group_signal
     pool_setup
     start_signalled own STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=2
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -TERM "$pid"
-    wait_for 5 test -e "$T/releasing"
-    kill -TERM -- "-$pid"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
+    send TERM "-$pid"
     end_status "$pid"
     expect cleanup_ignores_group_signal "exits 143" [ "$STATUS" = 143 ]
     expect cleanup_ignores_group_signal "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
@@ -1410,13 +1422,14 @@ cleanup_ignores_group_signal() {   # a copy sent to the process group reaches th
 }
 
 cleanup_group_signal_in_grace_loop() {   # group signals during the grace loop kill its `sleep 0.1`: the cleanup goes on
+    CASE=cleanup_group_signal_in_grace_loop
     pool_setup
     start_signalled own STUB_TEST_BLOCK=slow STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID n
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -HUP "$pid"
-    wait_for 5 test -e "$T/dying"
-    for n in 1 2 3; do kill -HUP -- "-$pid"; sleep 0.15; done
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send HUP "$pid"
+    await "dying" 5 test -e "$T/dying"
+    for n in 1 2 3; do send HUP "-$pid"; sleep 0.15; done
     end_status "$pid"
     expect cleanup_group_signal_in_grace_loop "exits 129" [ "$STATUS" = 129 ]
     expect cleanup_group_signal_in_grace_loop "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
@@ -1424,13 +1437,14 @@ cleanup_group_signal_in_grace_loop() {   # group signals during the grace loop k
 }
 
 cleanup_signal_while_lease_is_granted() {   # the lease a signalled `simpool acquire` granted is read and given back
+    CASE=cleanup_signal_while_lease_is_granted
     pool_setup
     start_signalled own STUB_ACQUIRE_BLOCK=grant STUB_RELEASE_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID
-    wait_for 10 test -s "$T/acquire.pid"
-    kill -TERM "$pid"
-    wait_for 5 test -e "$T/dying"
-    kill -TERM "$pid"
+    await "acquire.pid" 10 test -s "$T/acquire.pid"
+    send TERM "$pid"
+    await "dying" 5 test -e "$T/dying"
+    send TERM "$pid"
     end_status "$pid"
     expect cleanup_signal_while_lease_is_granted "exits 143" [ "$STATUS" = 143 ]
     expect cleanup_signal_while_lease_is_granted "the granted lease was given back" called "simpool released $POOL_UDID"
@@ -1438,20 +1452,21 @@ cleanup_signal_while_lease_is_granted() {   # the lease a signalled `simpool acq
 }
 
 cleanup_stopped_by_later_signal() {   # a copy is ignored, a signal 3 s later stops a hung release
+    CASE=cleanup_stopped_by_later_signal
     pool_setup
     start_signalled shared STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=30
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -TERM "$pid"
-    wait_for 5 test -e "$T/releasing"
-    kill -TERM "$pid"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
+    await "releasing" 5 test -e "$T/releasing"
+    send TERM "$pid"
     sleep 1
     expect cleanup_stopped_by_later_signal "the copy did not stop it" kill -0 "$pid"
     sleep 2.2
     SECONDS=0
-    kill -TERM "$pid"
+    send TERM "$pid"
     end_status "$pid"
-    expect cleanup_stopped_by_later_signal "ended within 2 s of the last signal" [ "$SECONDS" -le 2 ]
+    expect cleanup_stopped_by_later_signal "ended within 1 s of the last signal" [ "$SECONDS" -le 1 ]
     expect cleanup_stopped_by_later_signal "exits 143" [ "$STATUS" = 143 ]
     expect cleanup_stopped_by_later_signal "says the cleanup was stopped" out_has "cleanup stopped by a second signal"
     expect cleanup_stopped_by_later_signal "the lease was not given back" not_called "simpool released"
@@ -1461,11 +1476,12 @@ cleanup_stopped_by_later_signal() {   # a copy is ignored, a signal 3 s later st
 }
 
 cleanup_after_normal_end() {   # a signal in the first 2 s of a normal end's cleanup is a copy: the run still ends well
+    CASE=cleanup_after_normal_end
     pool_setup
     start_signalled own STUB_RELEASE_SLOW=2
     local pid=$PID
-    wait_for 15 test -e "$T/releasing"
-    kill -TERM -- "-$pid"
+    await "releasing" 15 test -e "$T/releasing"
+    send TERM "-$pid"
     end_status "$pid"
     expect cleanup_after_normal_end "exits 0" [ "$STATUS" = 0 ]
     expect cleanup_after_normal_end "the lease was given back (the release completed)" called "simpool released $POOL_UDID"
@@ -1473,25 +1489,27 @@ cleanup_after_normal_end() {   # a signal in the first 2 s of a normal end's cle
 }
 
 cleanup_failed_release_after_signal() {   # a give-back that fails still ends the run with 1, signalled or not
+    CASE=cleanup_failed_release_after_signal
     pool_setup
     start_signalled shared STUB_TEST_BLOCK=1 STUB_RELEASE_FAIL=1
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -TERM "$pid"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send TERM "$pid"
     end_status "$pid"
     expect cleanup_failed_release_after_signal "exits 1, not 143" [ "$STATUS" = 1 ]
     expect cleanup_failed_release_after_signal "says so" out_has "Could not give simulator"
 }
 
 fallback_boot_signalled() {   # TERM during a hung `simctl bootstatus`: the run ends, nothing of ours is left booted
+    CASE=fallback_boot_signalled
     setup Shutdown
     start_signalled shared STUB_BOOT_BLOCK=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID
-    wait_for 10 test -s "$T/boot.pid"
+    await "boot.pid" 10 test -s "$T/boot.pid"
     SECONDS=0
-    kill -TERM "$pid"
+    send TERM "$pid"
     end_status "$pid"
-    expect fallback_boot_signalled "ended within 4 s of the signal" [ "$SECONDS" -le 4 ]
+    expect fallback_boot_signalled "ended within 3 s of the signal" [ "$SECONDS" -le 3 ]
     expect fallback_boot_signalled "exits 143" [ "$STATUS" = 143 ]
     expect fallback_boot_signalled "the stub bootstatus is gone" not_running "$T/boot.pid"
     expect fallback_boot_signalled "the simulator is shut down" state_is Shutdown
@@ -1499,13 +1517,14 @@ fallback_boot_signalled() {   # TERM during a hung `simctl bootstatus`: the run 
 }
 
 fallback_cleanup_ignores_repeated_signal() {   # a group TERM during the fallback's slow shutdown: the shutdown completes
+    CASE=fallback_cleanup_ignores_repeated_signal
     setup Shutdown
     start_signalled own STUB_TEST_BLOCK=slow STUB_SHUTDOWN_SLOW=1 BCHESS_SNAPSHOT_KILL_GRACE=3
     local pid=$PID
-    wait_for 10 test -s "$T/xcb.pid"
-    kill -INT "$pid"
-    wait_for 10 test -e "$T/shutting-down"
-    kill -TERM -- "-$pid"
+    await "xcb.pid" 10 test -s "$T/xcb.pid"
+    send INT "$pid"
+    await "shutting-down" 10 test -e "$T/shutting-down"
+    send TERM "-$pid"
     end_status "$pid"
     expect fallback_cleanup_ignores_repeated_signal "exits 130" [ "$STATUS" = 130 ]
     expect fallback_cleanup_ignores_repeated_signal "the shutdown completed" state_is Shutdown
