@@ -1,6 +1,6 @@
 # APP-21 — Gallery script: the cleanup survives a repeated stop signal
 
-Revision 3 (2026-12-25; r3, review round 2: the run looks at the signal flag every 0.2 s while a child runs (`wait_child`) and before it starts one, so a signal just before a `wait` cannot hang it or let a new step start; a failed give-back still exits 1 after a signal; the slow stubs die on a background wait; the grace-loop case sends three group signals; what no deterministic case can prove is said. r2, review round 1: the first signal only sets a flag and the run exits from its own flow, so no `exit` can run inside the EXIT trap; the signals are ignored before the release is forked, not inside it; the cleanup reads the lease with `read`, counts with an arithmetic loop; the first signal's status wins; test cases for mixed signals, the `sleep` guard alone and a group signal during the fallback's shutdown, the back-to-back case dropped; r1 the first draft). Issue #100 ("Preview gallery: bring the scripts in line with the skill"),
+Revision 4 (2026-12-25; r4, review round 3, the last of the cap, so r4's own changes are not re-reviewed: the fallback's `simctl bootstatus` runs as a waited child, the fallback's booted test is a builtin match with a flag check before the marker is written, an audit of every conditional of the armed run, the test copies are sent on the stub's `dying` file and with TERM for a group. r3, review round 2: the run looks at the signal flag every 0.2 s while a child runs (`wait_child`) and before it starts one, so a signal just before a `wait` cannot hang it or let a new step start; a failed give-back still exits 1 after a signal; the slow stubs die on a background wait; the grace-loop case sends three group signals; what no deterministic case can prove is said. r2, review round 1: the first signal only sets a flag and the run exits from its own flow, so no `exit` can run inside the EXIT trap; the signals are ignored before the release is forked, not inside it; the cleanup reads the lease with `read`, counts with an arithmetic loop; the first signal's status wins; test cases for mixed signals, the `sleep` guard alone and a group signal during the fallback's shutdown, the back-to-back case dropped; r1 the first draft). Issue #100 ("Preview gallery: bring the scripts in line with the skill"),
 its one box. Tooling only: `scripts/snapshot-gallery.sh`, its script tests and the `/preview-gallery` skill. No app
 source, no string, no screen changes.
 
@@ -81,10 +81,26 @@ wait_child() {   # waits for $CHILD, looking at the flag every 0.2 s; returns th
     stops the child, as today. A group signal that kills the `sleep 0.2` only shortens the turn;
   - `stop_if_signalled` also runs **right before each child is started** (the top of `run_xcodebuild`, the line
     before `simpool acquire`: r3, blocker 2, a signal during `T0=$(now)` no longer starts an acquire), at the top of
-    each language's loop turn, after the fallback's `simctl bootstatus` and before the final check, so a signal that
+    each language's loop turn and before the final check, so a signal that
     arrived during a short foreground command (an import, a `grep`) starts nothing new. A child started in the
     instant after that check is stopped by `wait_child`'s first look. A foreground command that a group signal
     killed fails, and `set -e` (or the step's own `|| fail`) ends the run;
+  - **the fallback's boot** (`:257–266`, r4, review round 3, both blockers). `simctl bootstatus` (`:266`) is the one
+    long foreground command of the armed run: it becomes a child like the others
+    (`xcrun simctl bootstatus "$UDID" -b > /dev/null 2>&1 < /dev/null & CHILD=$!; wait_child; CHILD=""`), so a signal
+    to the pid ends a hung boot (today it waits for it), and the cleanup stops it and shuts the simulator down.
+    Before it, a group signal must not be read as an answer: the test "is it already booted" (`:265`,
+    `printf … | grep -q -F "$UDID"`) becomes the builtin `[[ $BOOTED == *"$UDID"* ]]` (a killed `grep` read as "not
+    booted" would mark somebody else's simulator as ours, and the cleanup would shut it down), and
+    `stop_if_signalled` runs after `OTHERS="$(others)"` and its test, right before the marker is written (a killed
+    `grep` in `others` reads as "no other simulator");
+  - **the rule behind it, and the audit**: once the handler no longer exits, a child that a group signal killed
+    inside a condition (`if`, `||`, `$(…) || true`) reads as false or empty and the run goes on. Every such place of
+    the armed run (`:206–301`) either fails safe or is guarded: `:258` and `:265` above; `:245`
+    (`LEASED="$(cat "$LEASE_OUT")"`) becomes `IFS= read -r LEASED < "$LEASE_OUT" || true` before `LEASE_OUT=""`;
+    `:285` (`grep … || true`) only prints; `:286–288` (`|| fail`) end the run; the imports and the check (`:290–297`)
+    are plain commands under `set -e`. The implementer re-reads those lines against this list and adds
+    `stop_if_signalled` wherever a new one turns up;
   - `cleanup()` sets `[[ -z $SIGNALLED ]] || status=$SIGNALLED` **before** the give-back, so a signalled run exits
     130, 143 or 129 whichever way it reached the cleanup, and a give-back that fails still ends it with 1 (r3,
     blocker 3: §2.3's promise). When two different signals arrive, the first one's status
@@ -186,8 +202,9 @@ Stub changes (`setup`, `pool_setup`):
 
 - `xcodebuild`: `STUB_TEST_BLOCK=slow` blocks like `STUB_TEST_BLOCK=1` but takes 1 s to die on TERM, as a real
   `xcodebuild` under `buildlock` does. It blocks on `sleep 60 & wait $!` (a bash trap runs only once a foreground
-  command has ended: r3), and its TERM trap first ignores INT, TERM and HUP, then sleeps 1 s and exits 143, so a
-  group signal does not shorten its death: the cleanup is then still in its grace loop
+  command has ended: r3), and its TERM trap first ignores INT, TERM and HUP, touches `$TMPDIR/dying`, stops and reaps
+  its `sleep 60`, then sleeps 1 s and exits 143 (r4), so a group signal does not shorten its death and nothing is
+  left behind: the cleanup is then still in its grace loop
   when the copy arrives. `BCHESS_SNAPSHOT_KILL_GRACE` is raised to 3 in these cases.
 - `simpool acquire`: `STUB_ACQUIRE_BLOCK=grant` prints the UDID, records its pid, then blocks and dies 1 s after a
   TERM, the same way (a lease granted while the script is being signalled; the script's `LEASE_OUT` path).
@@ -195,19 +212,24 @@ Stub changes (`setup`, `pool_setup`):
   `simpool released <udid>` to the call log. "The lease was given back" is that **completed** line, not the call.
 - `xcrun simctl shutdown`: with `STUB_SHUTDOWN_SLOW=<seconds>`, the same (a `shutting-down` file, then the state).
 - `simpool release`: with `STUB_RELEASE_FAIL=1` it exits 1.
+- `xcrun simctl bootstatus`: with `STUB_BOOT_BLOCK=1` it blocks the same way (`dying`, 1 s to die).
 - New variables join `setup`'s `unset` list.
+- The cases start the script through one helper taken out of `pool_signalled` (`:266–294`: SIGINT restored, own
+  session on request, the bounded waits, the lock assertions), which `pool_signalled` then uses too (r4, already
+  exists).
 
 | Case | Signals | Proves | Red |
 |---|---|---|---|
-| `cleanup_ignores_repeated_signal` | TERM to the pid; 0.3 s later (the stub `xcodebuild` is still dying) TERM to the pid again | exit 143, `simpool released`, no "cleanup stopped" message, the lock held during the release and free after | old script: it dies in the grace loop, `simpool release` never called |
-| `cleanup_first_signal_wins` | INT to the pid; 0.3 s later TERM to the pid | exit 130 (not 143), `simpool released` | old script: killed by TERM, no release |
+| `cleanup_ignores_repeated_signal` | TERM to the pid; once `dying` exists (the stub `xcodebuild` is dying, the cleanup in its grace loop) TERM to the pid again | exit 143, `simpool released`, no "cleanup stopped" message, the lock held during the release and free after | old script: it dies in the grace loop, `simpool release` never called |
+| `cleanup_first_signal_wins` | INT to the pid; once `dying` exists, TERM to the pid | exit 130 (not 143), `simpool released` | old script: killed by TERM, no release |
 | `cleanup_ignores_group_signal` | the script in its own session (as `holder_survives_group_signal`); TERM to the pid; once `releasing` exists, TERM to the group | exit 143, `simpool released`, no "Could not give simulator" | old script: no `simpool released`. Mutation: `finish` without `trap '' INT TERM HUP` fails it (the shield) |
-| `cleanup_group_signal_in_grace_loop` | own session, `STUB_TEST_BLOCK=slow`; HUP to the pid; then HUP to the group three times, 0.15 s apart (a `sleep 0.1` of the loop is running at nearly every instant: three shots make the mutation fail for certain in practice, r3) | exit 129, `simpool released`, the stub `xcodebuild` gone | old script: no release. Mutation: the new script with `|| true` removed from the loop's `sleep 0.1` fails it (r2: the guard proven alone) |
-| `cleanup_signal_while_lease_is_granted` | own session, `STUB_ACQUIRE_BLOCK=grant`; TERM to the pid while it runs, 0.3 s later (the stub is still dying, the cleanup in its grace loop) TERM to the pid again | `simpool released <udid>`: the lease a signalled `acquire` granted is read and given back (pins the `LEASE_OUT` path; `read` for `cat` removes a child a signal could kill, a window too short to hit on purpose) | old script: no release |
+| `cleanup_group_signal_in_grace_loop` | own session, `STUB_TEST_BLOCK=slow`; HUP to the pid; once `dying` exists (never before: a group HUP ahead of the cleanup's TERM would kill the stub at once, r4), HUP to the group three times, 0.15 s apart (a `sleep 0.1` of the loop is running at nearly every instant: three shots make the mutation fail for certain in practice, r3) | exit 129, `simpool released`, the stub `xcodebuild` gone | old script: no release. Mutation: the new script with `|| true` removed from the loop's `sleep 0.1` fails it (r2: the guard proven alone) |
+| `cleanup_signal_while_lease_is_granted` | own session, `STUB_ACQUIRE_BLOCK=grant`; TERM to the pid while it runs; once `dying` exists (the cleanup in its grace loop) TERM to the pid again | `simpool released <udid>`: the lease a signalled `acquire` granted is read and given back (pins the `LEASE_OUT` path; `read` for `cat` removes a child a signal could kill, a window too short to hit on purpose) | old script: no release |
 | `cleanup_stopped_by_later_signal` | `STUB_RELEASE_SLOW=30`; TERM; once `releasing` exists, TERM again at once (ignored: the script still runs 1 s later); 3.2 s after `releasing`, TERM | the script ends within 1 s of the last signal, exit 143, the message "cleanup stopped by a second signal", no `simpool released`, the stub release's pid gone, the lock free within 2 s | old script: the second TERM already kills it, no message |
 | `cleanup_after_normal_end` | a run that ends by itself with `STUB_RELEASE_SLOW=2`; once `releasing` exists, TERM to the group | exit 0, `simpool released`, `CHECK OK` in the output (a signal in the first 2 s of a normal cleanup is a copy) | old script: killed with the release, no `simpool released` |
 | `cleanup_failed_release_after_signal` | `STUB_RELEASE_FAIL=1` (the stub release exits 1); TERM to the pid | exit 1 (not 143), "Could not give simulator" | mutation: the new script with the `status=$SIGNALLED` line moved after the give-back fails it (old script: passes, a pin) |
-| `fallback_cleanup_ignores_repeated_signal` | no pool, own session, `STUB_TEST_BLOCK=slow`, `STUB_SHUTDOWN_SLOW=1`; INT to the pid; once `shutting-down` exists, INT to the group | exit 130, the shutdown **completed**: the state `Shutdown`, the marker removed (r2: group delivery during the shutdown itself) | old script: the simulator stays `Booted`, the marker stays |
+| `fallback_boot_signalled` | no pool, `STUB_BOOT_BLOCK=1` (the stub `simctl bootstatus` blocks, slow to die); TERM to the pid | ends within 3 s, exit 143, the stub gone, the state `Shutdown` or untouched and the marker removed | new script with `bootstatus` back in the foreground: still running after 3 s (old script: the same hang, pre-existing) |
+| `fallback_cleanup_ignores_repeated_signal` | no pool, own session, `STUB_TEST_BLOCK=slow`, `STUB_SHUTDOWN_SLOW=1`; INT to the pid; once `shutting-down` exists, **TERM** to the group (bash starts a background job with INT already ignored, so INT would prove nothing about the shield, r4) | exit 130, the shutdown **completed**: the state `Shutdown`, the marker removed (r2: group delivery during the shutdown itself) | old script: the simulator stays `Booted`, the marker stays |
 
 **What no deterministic case can prove** (r3, review round 2): three windows are one command boundary wide and cannot
 be hit on purpose without a test-only pause in the script, which this plan does not add: a signal before the
@@ -218,10 +240,11 @@ the armed handler has no `exit` on a first signal, the signals are ignored in th
 reading; the prototype widened the first and third windows with a pause and passed.
 
 Signals are sent as the existing cases do (`python3 … signal.SIG_DFL … os.execv` for INT, `os.setsid()` for a group).
-Every wait in the cases is a bounded poll (`wait_for`), the two fixed pauses are the 0.3 s and the 3.2 s above. The
+Every wait in the cases is a bounded poll (`wait_for`). The
 cases join `ALL` after `holder_survives_group_signal`. The suite grows by about 20 s. Two signals sent with nothing
 between them can merge into one delivery, so no case relies on that (r2: r1's back-to-back case is dropped); every
-copy is sent after a visible state (`xcb.pid`, `releasing`, `shutting-down`) plus a fixed 0.3 s where needed.
+copy is sent after a visible state (`dying`, `releasing`, `shutting-down`), never after a fixed pause (r4); the only
+fixed pauses are the 0.15 s between the three group signals and the 3.2 s of the later signal.
 
 Existing cases that pin what must not change: `pool_signalled_*` (one signal: status, lease, lock),
 `holder_survives_group_signal`, `lock_wait_signalled`, `fallback_run`, `pool_run`, `pool_build_fails`,
@@ -231,6 +254,7 @@ unsignalled run).
 **Red proof** (as APP-18's): the step's change is committed first; then the new cases run against the old script
 through the harness's hook, the tree never touched:
 `git show origin/main:scripts/snapshot-gallery.sh > "$TMPDIR/old.sh" && chmod +x "$TMPDIR/old.sh" && SNAPSHOT_GALLERY_SCRIPT="$TMPDIR/old.sh" scripts/test_snapshot_gallery.sh cleanup_ignores_repeated_signal cleanup_first_signal_wins cleanup_ignores_group_signal cleanup_group_signal_in_grace_loop cleanup_signal_while_lease_is_granted cleanup_stopped_by_later_signal cleanup_after_normal_end fallback_cleanup_ignores_repeated_signal`
+(`fallback_boot_signalled` is red on the old script too, and on the new script with `bootstatus` in the foreground)
 — each case's first `FAIL` line is recorded (`cleanup_failed_release_after_signal` is a pin: green on the old script).
 Then the three mutations of the table, each a scratch copy of the **new**
 script run through the same hook: `finish` without its `trap '' INT TERM HUP` line must fail
@@ -240,7 +264,7 @@ script run through the same hook: `finish` without its `trap '' INT TERM HUP` li
 
 **Gates** (`.claude/skills/develop/gates.md`). No compiled source changes, so no `xcodebuild` line runs.
 
-- Step 1 gate: the nine new cases by name plus `pool_signalled_int_acquire pool_signalled_int_test
+- Step 1 gate: the ten new cases by name plus `pool_signalled_int_acquire pool_signalled_int_test
   pool_signalled_hup_build holder_survives_group_signal lock_wait_signalled fallback_run pool_run`,
   `bash -n scripts/snapshot-gallery.sh`, `bash -n scripts/test_snapshot_gallery.sh` (one file per call: `bash -n`
   parses only its first argument), `git diff --check`.
@@ -265,11 +289,15 @@ script run through the same hook: `finish` without its `trap '' INT TERM HUP` li
 
 - **File-format compatibility:** none. **A real device:** not needed; the one by-hand check is on the pool's simulator.
 - **Bash 3.2 trap behaviour** is the real risk: a handler that returns while `wait` is interrupted, a trap running
-  inside the EXIT trap, `set -e` in a trap. The prototype (§2) covered the orders listed there; the nine cases pin
+  inside the EXIT trap, `set -e` in a trap. The prototype (§2) covered the orders listed there; the ten cases pin
   them.
 - **The main run no longer exits inside the handler**: a signal during a short foreground command lets that command
   end, then the next `stop_if_signalled` exits. A missed call site only delays the exit to the next one (at the
   latest the script's end, still with the signal's status); `pool_signalled_*` pin the three long steps (within 3 s).
+- **The flag design's own risk** (review round 3): a killed child read as "false" inside a condition. Held by the
+  audit list of §2.1; the fallback's two places are the ones where a wrong reading touched a simulator.
+- **r4 is not re-reviewed** (the cap of three plan rounds is reached): the implementation review reads §2.1's fallback
+  paragraph and the audit against the code first.
 - **`wait_child` polls**: a step is noticed finished up to 0.2 s late and forks one `sleep` per turn (about 1500 over
   a five-minute build). Negligible beside a build; the price of never blocking in `wait` on bash 3.2.
 - **One residual, accepted:** a signal that reaches the script inside `finish`'s one ignoring statement is dropped.
@@ -297,6 +325,8 @@ script run through the same hook: `finish` without its `trap '' INT TERM HUP` li
 - **A polling wait (0.2 s) for the run's children** instead of a blocking `wait`: the only form on bash 3.2 that a
   signal arriving just before the wait cannot hang.
 - **No test-only pause in the script** to hit the three one-boundary windows: closed by construction and read in review.
+- **The fallback's `simctl bootstatus` as a waited child**: a pre-existing hang on a pid signal, fixed here because the
+  flag design would otherwise make this the one step a signal cannot end.
 - **Two steps**: the script with its tests, then the skill.
 
 ## 8. Decision left open for Jean
@@ -343,7 +373,20 @@ Plan review, round 2 (reviewer: codex), substantive: yes.
   state in which its `exit` loses the cleanup. Calling an idempotent `cleanup` from the handler was measured: bash
   3.2 then never runs the same signal's trap again, so a second Ctrl-C cannot stop a hung cleanup.
 
+Plan review, round 3 (reviewer: codex), substantive: yes. The cap of three rounds is reached; all findings accepted,
+folded into r4, not re-reviewed.
+
+- Blocker — a TERM to the pid during a hung fallback `simctl bootstatus` waits for it: `bootstatus` is a waited child
+  (§2.1), case `fallback_boot_signalled`.
+- Blocker — a group signal killing the fallback's `grep` reads an already-booted simulator as not booted, the marker
+  is written and the cleanup shuts down somebody else's simulator: a builtin match, `stop_if_signalled` before the
+  marker, and the audit of the armed run's conditions (§2.1).
+- Should-fix — INT proves nothing about the shield of a background job: TERM for the group copy in the fallback case.
+- Should-fix — the slow stubs left their `sleep 60`: stopped and reaped in the trap.
+- Should-fix — a group copy could arrive before the cleanup's TERM: the copies wait for the stub's `dying` file.
+- Already exists — `pool_signalled`'s mechanics: one shared helper.
+
 ## Steps
 
-1. **The cleanup guard** — `scripts/snapshot-gallery.sh`: the single `on_signal` handler (a flag, never an `exit`, for the first signal), `wait_child` for the two child waits, `stop_if_signalled` before each new step, `CLEANUP_T0`, `finish` around `simpool release` and the fallback's `release`, `read` and an arithmetic loop in the cleanup, `|| true` on its `sleep` and `rm`, the header comment; the stub changes and the nine cases in `scripts/test_snapshot_gallery.sh`, with their red proof.
+1. **The cleanup guard** — `scripts/snapshot-gallery.sh`: the single `on_signal` handler (a flag, never an `exit`, for the first signal), `wait_child` for the child waits (the fallback's `bootstatus` included), `stop_if_signalled` before each new step and before the fallback's marker, the builtin booted test, `CLEANUP_T0`, `finish` around `simpool release` and the fallback's `release`, `read` and an arithmetic loop in the cleanup, `|| true` on its `sleep` and `rm`, the header comment; the stub changes and the ten cases in `scripts/test_snapshot_gallery.sh`, with their red proof.
 2. **The skill and the index** — `.claude/skills/preview-gallery/SKILL.md`: the "Not yet in BChess's script" note replaced by what the script does, the new cases in the lifecycle-tests list; the plan's row in `planning/README.md` updated at landing.
