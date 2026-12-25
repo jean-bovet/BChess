@@ -306,8 +306,8 @@ script run through the same hook: `finish` without its `trap '' INT TERM HUP` li
   second stop, and the message points at `simpool status`.
 - **Cosmetic:** when a group signal kills a `sleep 0.1` of the grace loop, bash may print one "Terminated: 15" line
   on stderr, and "Killed: 9" for the release a later signal stopped. Left as is.
-- **Timing in the tests:** the pauses sit well inside their windows (0.3 s against a 1 s death and a 2 s rule; 3.2 s
-  against the 3 s certainty), so a loaded Mac does not flip them; if `cleanup_stopped_by_later_signal` proves
+- **Timing in the tests:** the copies wait for a visible state, each inside a 1 s death and the 2 s rule; the later signal comes 3.2 s after
+  `releasing`, against the 3 s certainty, so a loaded Mac does not flip them; if `cleanup_stopped_by_later_signal` proves
   sensitive, lengthen its pause, never the script's rule.
 - Rollout: scripts and a skill; nothing ships in the apps. Pull request risk: Low.
 
