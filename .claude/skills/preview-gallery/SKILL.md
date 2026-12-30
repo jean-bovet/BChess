@@ -442,7 +442,7 @@ the Duo pass; an entry without them fails), and
 `.preferredColorScheme` or `\.locale` anywhere in the scenario file (its `//` and `/* */` comments aside, and a `\.locale` on a
 line carrying `// gallery: allowed, <why>` on the same line, the marker read before the comment is stripped). An `--only` run replaces only its own images (and removes those of deleted scenarios) and its
 partial check (`--check --only <pattern>`) judges those scenarios only, by every rule above (a stray image counts only when it belongs to one of them; every other stray is
-the full check's business; a scope that matches nothing fails); the full check covers every
+the full check's business; the scenario-file and duplicate-slug rules stay whole-gallery rules; a scope that matches nothing fails); the full check covers every
 scenario of the manifest. The `--lang` folders are not checked and never reach the page. A `/develop` landing gate is
 done when the partial check of its scenarios passes; a full gallery (and `/testflight`'s full run) only when the full
 check passes.

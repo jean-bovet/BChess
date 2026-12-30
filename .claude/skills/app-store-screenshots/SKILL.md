@@ -34,10 +34,10 @@ each language, re-render the slides' captures in those languages too (`--only` a
 below): stale localized captures show an older UI than the English one.
 
 Build the `--only` list from the slides files, never by hand: every phone's `capture`, from the pass's slides files, with
-any `.dark` suffix stripped (`--only` matches scenario slugs; a run renders light and dark):
+any folder prefix and `.dark` suffix stripped (`--only` matches scenario slugs; a run renders light and dark):
 
 ```sh
-only() { python3 -c "import json,sys;print(','.join(sorted({p['capture'].removesuffix('.dark') for f in sys.argv[1:] for s in json.load(open(f))['slides'] for p in s['phones']})))" "$@"; }
+only() { python3 -c "import json,sys;print(','.join(sorted({p['capture'].rpartition('/')[2].removesuffix('.dark') for f in sys.argv[1:] for s in json.load(open(f))['slides'] for p in s['phones']})))" "$@"; }
 ```
 
 Pre-render check: a missing localized capture falls back to English silently, so list every slide capture, as written
@@ -45,7 +45,8 @@ Pre-render check: a missing localized capture falls back to English silently, so
 
 ```sh
 python3 -c "
-import json,os
+import json,os,sys
+bad=0
 for f,c in [('AppStore/screenshots.json','previews/iphone'),('AppStore/screenshots-ipad.json','previews/ipad/ipad'),
               ('AppStore/screenshots-duo-inner.json','previews/duo/duo-inner'),('AppStore/screenshots-duo-outer.json','previews/duo/iphone'),
               ('AppStore/screenshots-mac.json','previews/mac/mac')]:
@@ -54,7 +55,8 @@ for f,c in [('AppStore/screenshots.json','previews/iphone'),('AppStore/screensho
             d,_,b=p['capture'].rpartition('/')
             for l in ('','fr','de','it','he','ar'):
                 x=os.path.join(c,d,l,b+'.png')
-                if not os.path.exists(x): print('missing',x)"
+                if not os.path.exists(x): print('missing',x); bad=1
+sys.exit(bad)"
 ```
 
 The slides' captures in each language (run right before rendering, one per device pass; the review set of
