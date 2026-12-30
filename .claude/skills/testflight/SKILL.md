@@ -66,6 +66,10 @@ for t in caffeinate buildlock simpool xcodebuild xcrun swift python3 coverage-ga
   missing from PATH: stop before any change and tell Jean how to install it (the global rules).
 - Changes you did not make (modified or untracked files): never stash, commit, discard or include
   them. Name them and ask Jean what to do.
+- **A leftover of this skill's own earlier run** is the one exception: when the only modified files are those
+  §4 and §6 write (the version bump, the notes files) and their diff is only that, an earlier run stopped before
+  §7, or Jean said no at §6. Put them back (`git restore <those files>`) and start again, so the gate runs on
+  today's tree. In doubt, it is a change you did not make.
 - `origin/testflight` not an ancestor of `main`: either the last run's pull request is still open
   (the `gh` line lists it: ask Jean to merge it with a merge commit, then start again), it was
   squashed or rebased, or something else was pushed there; Jean sorts it out by hand.
@@ -272,7 +276,8 @@ too (e.g. "- No visible changes: build and stability work.").
 
 Show Jean every notes file in full, with the commit list it came from, and ask
 (`AskUserQuestion`) for a yes or his edits. Apply edits and show again until approved. **Do not
-commit before that.**
+commit before that.** If he says no (no build, not edits), put the §4 bump and the notes files back
+(`git restore <those files>`) and stop.
 
 The question names everything his yes starts, since nothing asks again after it: for BChess, the
 push of the `testflight-…` branch with its pull request (§7) and the push of `testflight` (§8)
@@ -338,6 +343,8 @@ background watcher, no "still running" check-ins. Report right away:
 - that pushing `testflight` started the archive, and where to follow it: App Store Connect ▸ the
   app ▸ Xcode Cloud ▸ Builds shows the run and its build number (never predict it); the
   TestFlight group gets the build when processing ends, with the notes as "What to Test";
+- with a protected `main`, the pull request's URL, and that it must be merged with **Create a merge commit**
+  before the next `/testflight` or `/release`;
 - on a first run, that all of `main` went out and that this push created the `testflight` branch;
 - when the app syncs through CloudKit, the §3 check of the Production schema: the commit checked,
   how (an export, or Jean's yes) and the result, and the Release environment check (or that the
@@ -346,9 +353,6 @@ background watcher, no "still running" check-ins. Report right away:
 - the companion deploy, when there is one: what is live after it (none for BChess);
 - that the build is checked only once that run finishes: its tests and archive are the check;
 - how to ask for §11 later ("report Xcode Cloud build <n>", "remind me about <App>'s expiry").
-
-Also: the pull request's URL, and that it must be merged with **Create a merge commit** before the
-next `/testflight` or `/release`.
 
 ## 11. Later, only when Jean asks
 
