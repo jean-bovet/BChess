@@ -159,7 +159,7 @@ rules name (digits, the minus sign, what must not mirror, the gallery's directio
   xcrun xcodeproj target list -P BChess.xcodeproj`. A red proof runs the Mac line with the
   test's `-only-testing:BChessTests/<Suite>` or `-only-testing:BChessMacGalleryTests/<Class>`.
 - **Docs-only paths** (a landing-gate rerun is skipped when only these changed): `planning/`,
-  `AGENTS.md`, `README.md`, `docs/`, `.claude/skills/`.
+  `AGENTS.md`, `.claude/skills/` (the list of `AGENTS.md`).
 - **Test gate:** all of these pass, each read by exit status **and** summary line. Each runs under
   `caffeinate -is` (the Mac stays awake) and `buildlock` on its own DerivedData folder. The Mac test
   line (the second) also holds the hosted app's container lock (the outer `buildlock`, no slot): the
