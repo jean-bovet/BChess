@@ -187,12 +187,17 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   cleanup has given the lease back or shut the fallback's simulator down, and a script killed with `KILL` frees it
   within a second even while an orphaned `xcodebuild` still renders (that one still holds the DerivedData folder
   through `buildlock`). No child (`xcodebuild`, `buildlock`, `simpool`, `simctl`, `open`) inherits a descriptor on
-  the lock file. A stop signal can reach a script twice (directly, and passed on by a holder it runs under, or by a
-  caller that signals both the process group and the script): the cleanup takes an INT, TERM or HUP within 2 s of
-  its start for a copy of the first signal and ignores it, so the lease release is not cut short; a later one stops
-  the cleanup. BChess's script does the same, and a little more: the release (`simpool release`, or the fallback's shutdown) runs
-  with the three signals ignored, so a copy sent to the process group does not kill it either, and a signalled run
-  keeps the first signal's exit status (a failed give-back still ends with 1). Independent clones have their own git directory and so their own lock: give the
+  the lock file, so an orphaned one never keeps the lock. A stop signal can reach a script twice (directly, and
+  passed on by a holder it runs under, or by a caller that signals both the process group and the script), and an
+  impatient caller signals again: **the cleanup always finishes**. Once it has started it ignores every INT, TERM
+  and HUP, so no later signal cuts the lease release short; a child that does not stop is killed after a short
+  grace (`BCHESS_SNAPSHOT_KILL_GRACE` seconds, default 10: TERM first, then KILL), so the cleanup still ends. The
+  first signal decides the exit status, after the cleanup: 130 (INT), 143 (TERM) or 129 (HUP). In BChess's script
+  the give-back (`simpool release`, or the fallback's shutdown) runs with the three signals ignored, so a copy sent
+  to the process group does not kill it either. **Not yet in BChess's script** (issue #103): it ignores a second
+  signal only within 2 s of the cleanup's start (or of the first signal); one that arrives after that kills the
+  give-back and ends the script, the lease still held. A give-back that hangs has no grace of its own (only that
+  second signal ends it), and a signalled run whose give-back fails exits 1, not with the signal's status. Independent clones have their own git directory and so their own lock: give the
   second one its own `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status

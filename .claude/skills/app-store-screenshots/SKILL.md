@@ -41,7 +41,7 @@ only() { python3 -c "import json,sys;print(','.join(sorted({p['capture'].rpartit
 ```
 
 Pre-render check: a missing localized capture falls back to English silently, so list every slide capture, as written
-(`.dark` included), missing in English or in any language folder (each pass's captures folder, English at its root); any output stops the render:
+(`.dark` included), missing in English or in any language folder (each pass's captures folder, English at its root); any output stops the render (the check exits 1):
 
 ```sh
 python3 -c "

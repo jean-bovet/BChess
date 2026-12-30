@@ -354,9 +354,6 @@ background watcher, no "still running" check-ins. Report right away:
 - that the build is checked only once that run finishes: its tests and archive are the check;
 - how to ask for §11 later ("report Xcode Cloud build <n>", "remind me about <App>'s expiry").
 
-Also: the pull request's URL, and that it must be merged with **Create a merge commit** before the
-next `/testflight` or `/release`.
-
 ## 11. Later, only when Jean asks
 
 **Build report** — did the `testflight` branch succeed. Read the finished run — every action,
