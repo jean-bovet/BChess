@@ -1,10 +1,11 @@
 # APP-22 — Gallery script: the cleanup always finishes
 
-Revision 2 (2026-12-31; r1 the first draft; r2 after Codex plan round 1: the KILL freezes the give-back first so no
+Revision 4 (2026-12-31; r1 the first draft; r2 after Codex plan round 1: the KILL freezes the give-back first so no
 late child escapes, a TERM-observing stub case, a later signal after a normal end, §2.6 worded to match the residual,
 the landing command names the cases; r3 after Codex plan round 2: the give-back runs in its own process group and the
 group is killed, which replaces r2's STOP and child list; a fallback case with a child started after the TERM; the
-`hang-term` stub signals readiness itself). Status: Proposed 2026-12-31. Issue #103 ("Gallery script: the cleanup
+`hang-term` stub signals readiness itself; r4 after Codex plan round 3, no blocker: the mutation proof names the case
+that still fails without `trap ''`, and §2.4 no longer claims a test for a leader that has gone). Status: Proposed 2026-12-31. Issue #103 ("Gallery script: the cleanup
 always finishes"). Tooling only: `scripts/snapshot-gallery.sh`, its script tests and the `/preview-gallery` skill. No
 app source, no string, no screen changes.
 
@@ -146,7 +147,8 @@ finish() {
   the stop relies on KILL, one second later. The TERM costs one second in the rare hung case and serves a tool that
   installs its own handler (the `hang-term` stub stands for one).
 - The KILL is sent to the group even when the leader has gone during that second: a child it started may still run
-  (the case `fallback_late_child_killed`). A group with no member left makes `kill` fail, which is ignored.
+  (no case pins that order: in `fallback_late_child_killed` the leader is still alive, waiting for its listing; the
+  unconditional KILL is one line and costs nothing). A group with no member left makes `kill` fail, which is ignored.
 - Out of reach, as for any group kill: a process that moves itself to another group or session. Neither `simpool`
   nor `simctl` does.
 
@@ -305,8 +307,11 @@ lower bound is not within `$SECONDS`' rounding.
 them against today's script and record each case's first `FAIL` line:
 `git show origin/main:scripts/snapshot-gallery.sh > "$TMPDIR/old.sh" && chmod +x "$TMPDIR/old.sh" && SNAPSHOT_GALLERY_SCRIPT="$TMPDIR/old.sh" scripts/test_snapshot_gallery.sh cleanup_survives_later_signal cleanup_survives_back_to_back_signals fallback_cleanup_survives_later_signal cleanup_hung_release_killed_after_grace cleanup_hung_release_after_normal_end fallback_hung_shutdown_killed_after_grace cleanup_failed_release_keeps_signal_status fallback_failed_shutdown_keeps_signal_status cleanup_hung_release_gets_term_first cleanup_after_normal_end_later_signal fallback_late_child_killed`
 (about two minutes: six of them wait out `end_status`'s 15 s). Then one mutation of the **new** script through the same
-hook: `cleanup` without its `trap '' INT TERM HUP` line must fail `cleanup_ignores_group_signal` (the shield now
-lives in that one line).
+hook: `cleanup` without its `trap '' INT TERM HUP` line must fail `cleanup_after_normal_end_later_signal` (the handler
+then takes the late TERM for a first signal and a good run exits 143, not 0). It no longer fails
+`cleanup_ignores_group_signal`: the give-back is in another process group, so a group signal cannot reach it either
+way (Codex round 3). What that one line still buys: the status of a run that ended by itself, grace `sleep`s a burst
+of group signals cannot cut, and a `wait` no signal interrupts.
 
 **Measured for this plan** (2026-12-31, a scratch copy of `scripts/`, nothing in the tree): the eight cases red on
 today's script with the reasons of the table, green on the prototype (31 s for the eight); the repo's unchanged suite
@@ -377,6 +382,7 @@ with `kill -KILL "$pid"` instead of the group kill must fail `fallback_late_chil
   silent on the status; today's behaviour within 2 s, kept).
 - **A second signal before the cleanup starts is ignored whenever it comes**; the first one's status stays.
 - **The give-back runs in its own process group and the group is killed** (r3), not a list of its children.
+- **Review round 3 (Codex), no blocker, `substantive: no`, both accepted:** the mutation proof's case, §2.4's claim.
 - **Review round 2 (Codex), all accepted:** the STOP that may land after a fork and the listing under a command
   substitution (both blockers, answered by the process group), a fallback case whose late child must be gone, the
   `hang-term` readiness.
