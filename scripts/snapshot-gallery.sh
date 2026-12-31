@@ -29,7 +29,8 @@
 #
 # The simulator comes from the machine-wide pool when `simpool` and `buildlock` are both on PATH: `simpool acquire
 # --spec iphone` (iPhone 17 Pro, iOS 27.0) leases a booted simulator to this script, waiting when the pool is full,
-# and the cleanup gives it back with `simpool release` (still booted) on success, failure and INT/TERM/HUP. The
+# and the cleanup gives it back with `simpool release` (still booted) on success, failure and INT/TERM/HUP; a
+# give-back that takes more than BCHESS_SNAPSHOT_KILL_GRACE seconds (10) is stopped and the run fails. The
 # script then never creates, boots, shuts down or erases a simulator (a simulator name or id argument is ignored),
 # and both xcodebuild commands run under `buildlock` on the DerivedData folder (the test without a build slot).
 #
@@ -84,20 +85,15 @@ export PREVIEW_GALLERY_OUT="$OUT"
 
 # The signals first: INT, TERM and HUP during the lock's wait leave nothing to clean up (the handler exits at once).
 # From ARMED=1 (the line before `trap cleanup EXIT`) the first signal only sets a flag: the run then ends from its own
-# flow (stop_if_signalled, wait_child), so no `exit` ever runs inside the EXIT trap. A copy within 2 s of the cleanup's
-# start is ignored; a later one stops the cleanup.
+# flow (stop_if_signalled, wait_child), so no `exit` ever runs inside the EXIT trap. Once the cleanup has started every
+# INT, TERM and HUP is ignored; a give-back that hangs is stopped after BCHESS_SNAPSHOT_KILL_GRACE seconds; the first
+# signal decides the exit status.
 ARMED=0          # 1 from the line before `trap cleanup EXIT`
-CLEANUP_T0=""    # $SECONDS when the cleanup started (or when the first signal asked for it); empty before
 SIGNALLED=""     # the first signal's exit status (130 INT, 143 TERM, 129 HUP)
-FINISHER=""      # the running shielded release (finish), for the handler to stop
 CHILD=""         # the running xcodebuild (or simpool acquire, simctl bootstatus), stopped by the cleanup
 on_signal() {    # $1 = the signal's exit status
   [[ $ARMED == 1 ]] || exit "$1"
-  if [[ -z $CLEANUP_T0 ]]; then CLEANUP_T0=$SECONDS; SIGNALLED=$1; return 0; fi
-  (( SECONDS - CLEANUP_T0 > 2 )) || return 0
-  echo "snapshot-gallery: cleanup stopped by a second signal (simpool status shows any lease left)" >&2
-  if [[ -n $FINISHER ]]; then pkill -KILL -P "$FINISHER" 2>/dev/null || true; kill -KILL "$FINISHER" 2>/dev/null || true; fi
-  exit "${SIGNALLED:-$1}"
+  [[ -n $SIGNALLED ]] || SIGNALLED=$1   # the first signal: a flag, never an exit; any other one: nothing
 }
 set_signal_traps() { trap 'on_signal 130' INT; trap 'on_signal 143' TERM; trap 'on_signal 129' HUP; }
 stop_if_signalled() { [[ -z $SIGNALLED ]] || exit "$SIGNALLED"; }
@@ -107,6 +103,14 @@ wait_child() {   # waits for $CHILD, looking at the flag every 0.2 s; returns th
   stop_if_signalled
   wait "$CHILD" || rc=$?
   return "$rc"
+}
+gone_within() {  # $1 = pid, $2 = tenths of a second: 0 once the process is gone, 1 when it still runs after that long
+  local i
+  for (( i = 0; i < $2; i++ )); do
+    kill -0 "$1" 2>/dev/null || return 0
+    sleep 0.1 || true
+  done
+  ! kill -0 "$1" 2>/dev/null
 }
 set_signal_traps
 if [[ $ONLY_SHUTDOWN == 0 ]]; then take_gallery_lock; fi
@@ -199,34 +203,34 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/bchess-snapshots.XXXXXX")"
 LOG="$WORK.log"   # outside $WORK: kept on a failure, deleted on a success
 LEASE_OUT=""     # the file a running `simpool acquire` prints its UDID to (read by the cleanup too)
 LEASED=""        # the pool simulator to give back
-# Runs "$@" with INT, TERM and HUP ignored (its children inherit that) and waits for it, so a copy of a stop signal
-# (also one sent to the process group) cannot cut it short; a later signal stops it (on_signal). Returns its status,
-# which goes through a file because a `wait` that a signal interrupted does not return the command's own.
+# Runs the give-back "$@" in the background, in its own process group (it inherits the cleanup's ignored INT, TERM and
+# HUP), and gives it BCHESS_SNAPSHOT_KILL_GRACE seconds (10). One still running then gets TERM, and KILL a second
+# later: the whole group, so whatever it started goes with it. Returns its status; 124 when it was stopped.
 finish() {
-  local rc=""
-  rm -f "$WORK/finish.rc" || true
-  trap '' INT TERM HUP            # ignored BEFORE the fork: the child is never born with a default action
-  ( rc=0; "$@" || rc=$?; echo "$rc" > "$WORK/finish.rc" ) &
-  FINISHER=$!
-  set_signal_traps
-  while kill -0 "$FINISHER" 2>/dev/null; do wait "$FINISHER" 2>/dev/null || true; done
-  FINISHER=""
-  IFS= read -r rc < "$WORK/finish.rc" 2>/dev/null || true
-  return "${rc:-1}"
+  local pid rc=0 grace="${BCHESS_SNAPSHOT_KILL_GRACE:-10}"
+  set -m                       # job control for this one start: the background job leads its own process group
+  "$@" < /dev/null &
+  pid=$!
+  set +m
+  if ! gone_within "$pid" $(( grace * 10 )); then
+    echo "snapshot-gallery: giving the simulator back took more than $grace s; stopped" >&2
+    kill -TERM -- "-$pid" 2>/dev/null || true
+    gone_within "$pid" 10 || true
+    kill -KILL -- "-$pid" 2>/dev/null || true     # always: the leader may be gone while a child of it still runs
+    wait "$pid" 2>/dev/null || true
+    return 124
+  fi
+  wait "$pid" || rc=$?
+  return "$rc"
 }
 cleanup() {
-  local status=$? i
-  [[ -n $CLEANUP_T0 ]] || CLEANUP_T0=$SECONDS
+  local status=$? rc=0
+  trap '' INT TERM HUP         # from here nothing cuts the cleanup short; every child started below inherits the ignore
   trap - EXIT
-  [[ -z $SIGNALLED ]] || status=$SIGNALLED
   if [[ -n "$CHILD" ]]; then
     # TERM first (buildlock passes it on to xcodebuild); KILL after BCHESS_SNAPSHOT_KILL_GRACE seconds (10).
     kill "$CHILD" 2>/dev/null || true
-    for (( i = 0; i < ${BCHESS_SNAPSHOT_KILL_GRACE:-10} * 10; i++ )); do
-      kill -0 "$CHILD" 2>/dev/null || break
-      sleep 0.1 || true
-    done
-    if kill -0 "$CHILD" 2>/dev/null; then kill -KILL "$CHILD" 2>/dev/null || true; fi
+    gone_within "$CHILD" $(( ${BCHESS_SNAPSHOT_KILL_GRACE:-10} * 10 )) || kill -KILL "$CHILD" 2>/dev/null || true
     wait "$CHILD" 2>/dev/null || true
   fi
   if [[ $POOL == 1 ]]; then
@@ -238,7 +242,15 @@ cleanup() {
     fi
   # A simulator that was already booted when we started, or one the caller asked to keep, stays up.
   # A failed shutdown keeps the marker and fails the script, also after a successful run.
-  elif [[ $KEEP == 0 ]] && ! finish release; then status=1; fi
+  elif [[ $KEEP == 0 ]]; then
+    finish release || rc=$?
+    if [[ $rc != 0 ]]; then
+      status=1
+      # release prints this itself when the shutdown fails; a stopped one could not
+      [[ $rc != 124 ]] || echo "Could not shut down $UDID; keeping $MARKER so a later --shutdown can retry." >&2
+    fi
+  fi
+  [[ -z $SIGNALLED ]] || status=$SIGNALLED     # the first signal decides, also after a failed give-back
   rm -rf "$WORK" || true
   exit "$status"
 }

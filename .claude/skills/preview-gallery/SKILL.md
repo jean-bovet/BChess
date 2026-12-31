@@ -194,10 +194,9 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   grace (`BCHESS_SNAPSHOT_KILL_GRACE` seconds, default 10: TERM first, then KILL), so the cleanup still ends. The
   first signal decides the exit status, after the cleanup: 130 (INT), 143 (TERM) or 129 (HUP). In BChess's script
   the give-back (`simpool release`, or the fallback's shutdown) runs with the three signals ignored, so a copy sent
-  to the process group does not kill it either. **Not yet in BChess's script** (issue #103): it ignores a second
-  signal only within 2 s of the cleanup's start (or of the first signal); one that arrives after that kills the
-  give-back and ends the script, the lease still held. A give-back that hangs has no grace of its own (only that
-  second signal ends it), and a signalled run whose give-back fails exits 1, not with the signal's status. Independent clones have their own git directory and so their own lock: give the
+  to the process group does not kill it either. The give-back gets `BCHESS_SNAPSHOT_KILL_GRACE` seconds too, then
+  TERM and, a second later, KILL; the run then says the simulator could not be given back and exits 1, or with the
+  signal's status after a signal. Independent clones have their own git directory and so their own lock: give the
   second one its own `BCHESS_SNAPSHOT_DD` or the same `BCHESS_SNAPSHOT_LOCK`.
 - **iPhone Duo** (`--device duo`, pool spec `duo`, iOS 27.1): `simctl` cannot fold or unfold a simulator (Xcode 27.1),
   so it stays folded. The phone-sized scenarios render on the outer display (466 x 678 pt, compact width, the status
@@ -236,9 +235,10 @@ scripts/snapshot-gallery.sh --no-open           # do not open the page (agents, 
   only (with the pool they do nothing).
 - Lifecycle tests: `scripts/test_snapshot_gallery.sh` (stub `xcrun`, `xcodebuild`, `simpool`, `buildlock` and
   page script; PATH limited to the stubs and the system directories). Pool: lease released on success, failure
-  and INT/TERM/HUP (also after a copy of the signal, a group signal and a granted lease; a later signal stops a hung
-  release), an interrupted `simpool acquire` stopped, no `simctl` lifecycle call. Fallback: create, boot,
-  a hung boot ended by a signal, a shutdown that survives a repeated signal, `--keep-booted`/`--shutdown`, a borrowed simulator left running. The Duo pass: a `duo` lease, the page in
+  and INT/TERM/HUP (also after a copy of the signal, a group signal and a granted lease; a later signal that still releases, a hung
+  release stopped after the grace, the signal's status after a failed release), an interrupted `simpool acquire`
+  stopped, no `simctl` lifecycle call. Fallback: create, boot,
+  a hung boot ended by a signal, a shutdown that survives a repeated signal, a hung shutdown stopped after the grace, `--keep-booted`/`--shutdown`, a borrowed simulator left running. The Duo pass: a `duo` lease, the page in
   `previews/duo/`, an unknown `--device`, `SIMULATOR_UDID`, `caffeinate`, and the real page script on fake manifests
   (the folder layout, the migration of a flat gallery, both galleries surviving each other's import, a partial
   import removing the images of deleted scenarios and nothing else, a `skipped`
