@@ -2,7 +2,9 @@
 
 Revision 2 (2026-12-31; r1 the first draft; r2 after Codex plan round 1: the KILL freezes the give-back first so no
 late child escapes, a TERM-observing stub case, a later signal after a normal end, §2.6 worded to match the residual,
-the landing command names the cases). Status: Proposed 2026-12-31. Issue #103 ("Gallery script: the cleanup
+the landing command names the cases; r3 after Codex plan round 2: the give-back runs in its own process group and the
+group is killed, which replaces r2's STOP and child list; a fallback case with a child started after the TERM; the
+`hang-term` stub signals readiness itself). Status: Proposed 2026-12-31. Issue #103 ("Gallery script: the cleanup
 always finishes"). Tooling only: `scripts/snapshot-gallery.sh`, its script tests and the `/preview-gallery` skill. No
 app source, no string, no screen changes.
 
@@ -95,7 +97,7 @@ gone_within() {  # $1 = pid, $2 = tenths of a second: 0 once the process is gone
 
 It is today's grace loop (`:225–228`) with a name. Callers: the `CHILD` stop (`kill "$CHILD"`, then
 `gone_within "$CHILD" $(( grace * 10 )) || kill -KILL "$CHILD"`, then `wait`: same behaviour as `:224–230`), the
-give-back's grace, and the give-back's second between TERM and KILL. The timer is this loop in the script's own shell:
+give-back's grace, and the give-back's second between TERM and KILL (the group's leader is what is polled). The timer is this loop in the script's own shell:
 no helper process a signal could kill, and its `sleep 0.1` children ignore the signals (§2.2), so a burst of group
 signals cannot shorten the grace.
 
@@ -104,21 +106,20 @@ signals cannot shorten the grace.
 `:202–216` become:
 
 ```sh
-# Runs the give-back "$@" in the background (it inherits the cleanup's ignored INT, TERM and HUP) and gives it
-# BCHESS_SNAPSHOT_KILL_GRACE seconds (10). One still running then gets TERM, and KILL a second later, its direct
-# children too. Returns its status; 124 when it was stopped.
+# Runs the give-back "$@" in the background, in its own process group (it inherits the cleanup's ignored INT, TERM and
+# HUP), and gives it BCHESS_SNAPSHOT_KILL_GRACE seconds (10). One still running then gets TERM, and KILL a second
+# later: the whole group, so whatever it started goes with it. Returns its status; 124 when it was stopped.
 finish() {
-  local pid kids rc=0 grace="${BCHESS_SNAPSHOT_KILL_GRACE:-10}"
+  local pid rc=0 grace="${BCHESS_SNAPSHOT_KILL_GRACE:-10}"
+  set -m                       # job control for this one start: the background job leads its own process group
   "$@" < /dev/null &
   pid=$!
+  set +m
   if ! gone_within "$pid" $(( grace * 10 )); then
     echo "snapshot-gallery: giving the simulator back took more than $grace s; stopped" >&2
-    kill -TERM "$pid" $(pgrep -P "$pid" || true) 2>/dev/null || true
-    if ! gone_within "$pid" 10; then
-      kill -STOP "$pid" 2>/dev/null || true      # frozen: it can start no further child
-      kids="$(pgrep -P "$pid" || true)"          # read now, not before the TERM
-      kill -KILL "$pid" $kids 2>/dev/null || true
-    fi
+    kill -TERM -- "-$pid" 2>/dev/null || true
+    gone_within "$pid" 10 || true
+    kill -KILL -- "-$pid" 2>/dev/null || true     # always: the leader may be gone while a child of it still runs
     wait "$pid" 2>/dev/null || true
     return 124
   fi
@@ -129,17 +130,25 @@ finish() {
 
 - The status comes from `wait` after the poll, as `wait_child` already does (`:106–108`); the `finish.rc` file existed
   only because a trapped signal interrupted `wait`, which cannot happen any more.
+- **Its own process group** (r3; Codex round 2's two blockers). The fallback's give-back is a subshell running
+  `release` (`:147–154`): `simctl shutdown`, then, when that fails, `STATE="$(simctl list devices booted)"`, an `xcrun`
+  under a command-substitution shell. A list of direct children, read before or after a STOP, misses a child started
+  late or one level down. A process group has neither problem: every process the give-back starts, at any depth and at
+  any time, is in the group, and `kill -- -<pgid>` reaches them in one call. `set -m` around the one `&` makes the job
+  its own group leader (pgid = `$pid`); `set +m` right after, so nothing else in the script runs under job control.
+  **Checked for this revision** under `/bin/bash` 3.2.57 with `trap '' INT TERM HUP` set: the job's pgid is its pid and
+  differs from the script's; TERM to the group is ignored by it (three processes still alive, one inside `$(…)`); KILL
+  to the group leaves none; `wait` returns 137; a later plain `&` job is back in the script's group.
+- A second gain: a signal sent to the script's process group (Ctrl-C, a caller's `kill -- -pgid`) no longer reaches
+  the give-back at all. The inherited ignore stays as the second shield (a signal sent to the pid of the give-back).
 - **TERM is sent first, as the rule says, but an ordinary give-back ignores it**: it was born with the three signals
-  ignored (the shield), and neither `simpool release` nor `simctl` sets a TERM handler (`simpool` sets one in
-  `acquire` only). So the stop relies on KILL, one second later. Resetting the child's signals so TERM works would
-  reopen the hole APP-21 closed (a group TERM would kill the release). The TERM costs one second in the rare hung case
-  and serves a tool that installs its own handler.
-- The pool's give-back is `simpool` itself (`$pid`); the fallback's is a subshell running `release` (`:147–154`) whose
-  child is `xcrun simctl shutdown`. During the second after TERM that shutdown may end by itself and `release` go on
-  to its next `simctl` call (the listing), so a list of children read before the TERM would miss it (Codex round 1,
-  blocker). Hence the order at the KILL: STOP the give-back first (STOP cannot be ignored, and a stopped subshell
-  starts nothing), read its children then, KILL it and them. A KILL ends a stopped process at once. The implementer
-  checks this order under `/bin/bash` 3.2 with the fallback hang case (the prototype read `kids` before the TERM).
+  ignored, and neither `simpool release` nor `simctl` sets a TERM handler (`simpool` sets one in `acquire` only). So
+  the stop relies on KILL, one second later. The TERM costs one second in the rare hung case and serves a tool that
+  installs its own handler (the `hang-term` stub stands for one).
+- The KILL is sent to the group even when the leader has gone during that second: a child it started may still run
+  (the case `fallback_late_child_killed`). A group with no member left makes `kill` fail, which is ignored.
+- Out of reach, as for any group kill: a process that moves itself to another group or session. Neither `simpool`
+  nor `simctl` does.
 
 ### 2.5 `cleanup`: the messages and the status
 
@@ -214,14 +223,16 @@ cleanup() {
   with a *trapped* signal are born with the default action: `finish` keeps its trap dance and its status file, every
   `sleep 0.1` of the grace can be killed by a group signal (a burst would shorten the grace), and `wait` is still
   interrupted. `trap ''` in the cleanup removes all four.
-- **Give the give-back its own session or process group** so a real TERM can stop it: `/bin/bash` 3.2 has no `setsid`,
-  job control in a script changes how every background child is signalled, and a Python wrapper is one more process
-  to stop. KILL after the grace is enough.
+- **Kill the give-back and a list of its children** (r1: read before the TERM; r2: read after a STOP). Both miss a
+  process: one started late, one under a command substitution, one forked while the STOP lands (Codex rounds 1 and 2).
+  The process group (§2.4) has no list to get wrong. r1 rejected a process group because job control "changes how
+  every background child is signalled"; scoped to the one start with `set -m` … `set +m` it changes nothing else
+  (checked, §2.4).
+- **Reset the give-back's signals so a real TERM stops it**: a signal sent to its pid would then kill it, and TERM
+  first is already honoured for a tool that handles it.
 - **KILL at once, no TERM**: honest about what works, but the rule says TERM first; it costs one second (§2.4).
 - **A second variable for the give-back's grace**: no knob nobody will set; the issue names
   `BCHESS_SNAPSHOT_KILL_GRACE`.
-- **Kill the give-back's whole process tree**: needs a recursive walk; the direct children are what the script
-  starts. The rest is a recorded residual (§6).
 - **The same guard in `snapshot-mac.sh`**: nothing to protect (§2.6).
 
 - **Bound the fallback's `simctl shutdown` inside `release` instead of bounding `release` as a whole** (Codex round 1,
@@ -241,10 +252,15 @@ or screen.
 - `xcrun simctl shutdown`: `STUB_SHUTDOWN_SLOW=hang` writes `shutdown.pid`, touches `shutting-down`, then
   `exec sleep 60`; `STUB_SHUTDOWN_FAIL=1` exits 1 with the state left `Booted` (so `release`'s listing still shows
   the simulator and it prints "Could not shut down").
-- `simpool release`: `STUB_RELEASE_SLOW=hang-term` writes `release.pid`, touches `releasing`, then
-  `exec /usr/bin/python3 -c …`: a process that installs its own TERM handler (Python can, although TERM was ignored
-  when it started; a shell stub cannot trap a signal ignored at its start), which writes the file `release.term` and
-  exits 3; without a TERM it sleeps 60 s.
+- `simpool release`: `STUB_RELEASE_SLOW=hang-term` writes `release.pid`, then `exec /usr/bin/python3 -c …`: a process
+  that installs its own TERM handler (Python can, although TERM was ignored when it started; a shell stub cannot trap
+  a signal ignored at its start) and **only then** touches `releasing` itself, so the test never signals before the
+  handler exists (Codex round 2). On TERM it writes the file `release.term` and exits 3; without one it sleeps 60 s.
+- `xcrun simctl shutdown`: `STUB_SHUTDOWN_SLOW=term-fail` is the same Python process (readiness `shutting-down`
+  touched after the handler): on TERM it touches `shutdown.termed` and exits 1, the state left `Booted`. And
+  `xcrun simctl list devices booted`: when `shutdown.termed` exists and `STUB_LIST_HANG=1`, it writes `list.pid` and
+  `exec sleep 60`. Together they are the late child: `release` goes on to its listing, inside `$(…)`, during the
+  second after the TERM.
 - Each hang case ends with `kill -KILL` of the recorded pid, so nothing is left if the script under test did not stop it.
 
 **New cases** (each was run red on today's script and green on the prototype, §"Measured"):
@@ -258,6 +274,7 @@ or screen.
 | `cleanup_hung_release_after_normal_end` | the same helper with no signal: a run that ends by itself, then a hung release (and the ignored TERM) | the same, with **exit 1** and `CHECK OK` reached | the same hang |
 | `cleanup_hung_release_gets_term_first` | pool, `STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=hang-term BCHESS_SNAPSHOT_KILL_GRACE=2`; TERM to the pid | the file `release.term` exists (TERM reached the give-back before any KILL), the script ends within 2 to 4 s of `releasing`, exit 143, "giving the simulator back took more than 2 s", "Could not give simulator" | `finish` `:212` waits for ever; and an implementation that only KILLs leaves no `release.term` |
 | `cleanup_after_normal_end_later_signal` | the `later_signal` helper with no first signal: the run ends by itself (`CHECK OK`), then TERM to the pid 3.2 s into the 4.5 s release | exit **0**, `simpool released`, no "cleanup stopped" | `on_signal` `:97–100`: past 2 s the release is killed and the script exits 143; it also fails an implementation that keeps the 2 s cutoff for unsignalled runs |
+| `fallback_late_child_killed` | no pool, own session, `STUB_TEST_BLOCK=1 STUB_SHUTDOWN_SLOW=term-fail STUB_LIST_HANG=1 BCHESS_SNAPSHOT_KILL_GRACE=2`; TERM to the pid | the script ends 3 to 6 s after `shutting-down`, exit 143, `list.pid` exists (the listing did start after the TERM) and that process is **gone**, "Could not shut down … keeping <marker>", the marker kept | `finish` `:212` waits for ever (no grace, so no TERM, so the shutdown never ends); and an implementation that kills the give-back and a list of its children leaves the listing alive (it is a grandchild, started after the TERM) |
 | `fallback_hung_shutdown_killed_after_grace` | no pool, own session, `STUB_TEST_BLOCK=1 STUB_SHUTDOWN_SLOW=hang BCHESS_SNAPSHOT_KILL_GRACE=2`; HUP to the pid | ends 2 to 5 s after `shutting-down`, exit 129, "Could not shut down … keeping <marker>", the marker kept, the stub shutdown gone, no `simctl` call after the stop (`simctl list devices booted` is in the call log twice, as in a run without the hang) | the same hang |
 | `cleanup_failed_release_keeps_signal_status` (replaces `cleanup_failed_release_after_signal`) | pool, `STUB_RELEASE_FAIL=1`; one run each for INT, TERM and HUP to the pid; then one run with no signal | 130, 143, 129, each with "Could not give simulator"; without a signal exit 1 and the same line | `:237` sets `status=1` after `:221`: all three exit 1 (the unsignalled part is a pin, green today) |
 | `fallback_failed_shutdown_keeps_signal_status` | no pool, `STUB_SHUTDOWN_FAIL=1`; TERM to the pid; then one run with no signal | 143, "Could not shut down", the marker kept; without a signal exit 1 | `:241`: exit 1 (the unsignalled part is a pin) |
@@ -276,7 +293,7 @@ lower bound is not within `$SECONDS`' rounding.
 - `cleanup_ignores_group_signal` (`:1412`) and `cleanup_after_normal_end` (`:1481`) run a 2 s release under the
   suite's default grace of 1 (`:22`): the grace would now stop that release. Each gets `BCHESS_SNAPSHOT_KILL_GRACE=5`
   on its `start_signalled` line, nothing else. (Measured: they are the only two existing cases the prototype breaks.)
-- `ALL` (`:1744–1750`): the two names out, the ten in.
+- `ALL` (`:1744–1750`): the two names out, the eleven in.
 
 **Existing cases that must stay green unchanged**: every other one, in particular `pool_signalled_*`,
 `holder_survives_group_signal`, `cleanup_ignores_repeated_signal`, `cleanup_first_signal_wins`,
@@ -284,22 +301,23 @@ lower bound is not within `$SECONDS`' rounding.
 `fallback_cleanup_ignores_repeated_signal`, `lock_wait_signalled`, `lock_held_and_released`, `lock_not_inherited`,
 `orphan_frees_lock_gallery`, `fallback_run`, `pool_run`.
 
-**Red proof** (tests first; the hook keeps the tree untouched): write the stub changes and the ten cases, then run
+**Red proof** (tests first; the hook keeps the tree untouched): write the stub changes and the eleven cases, then run
 them against today's script and record each case's first `FAIL` line:
-`git show origin/main:scripts/snapshot-gallery.sh > "$TMPDIR/old.sh" && chmod +x "$TMPDIR/old.sh" && SNAPSHOT_GALLERY_SCRIPT="$TMPDIR/old.sh" scripts/test_snapshot_gallery.sh cleanup_survives_later_signal cleanup_survives_back_to_back_signals fallback_cleanup_survives_later_signal cleanup_hung_release_killed_after_grace cleanup_hung_release_after_normal_end fallback_hung_shutdown_killed_after_grace cleanup_failed_release_keeps_signal_status fallback_failed_shutdown_keeps_signal_status cleanup_hung_release_gets_term_first cleanup_after_normal_end_later_signal`
-(about two minutes: five of them wait out `end_status`'s 15 s). Then one mutation of the **new** script through the same
+`git show origin/main:scripts/snapshot-gallery.sh > "$TMPDIR/old.sh" && chmod +x "$TMPDIR/old.sh" && SNAPSHOT_GALLERY_SCRIPT="$TMPDIR/old.sh" scripts/test_snapshot_gallery.sh cleanup_survives_later_signal cleanup_survives_back_to_back_signals fallback_cleanup_survives_later_signal cleanup_hung_release_killed_after_grace cleanup_hung_release_after_normal_end fallback_hung_shutdown_killed_after_grace cleanup_failed_release_keeps_signal_status fallback_failed_shutdown_keeps_signal_status cleanup_hung_release_gets_term_first cleanup_after_normal_end_later_signal fallback_late_child_killed`
+(about two minutes: six of them wait out `end_status`'s 15 s). Then one mutation of the **new** script through the same
 hook: `cleanup` without its `trap '' INT TERM HUP` line must fail `cleanup_ignores_group_signal` (the shield now
 lives in that one line).
 
 **Measured for this plan** (2026-12-31, a scratch copy of `scripts/`, nothing in the tree): the eight cases red on
 today's script with the reasons of the table, green on the prototype (31 s for the eight); the repo's unchanged suite
 against the prototype fails only the four existing cases named above; the two slow-release cases pass again with the grace of 5, and the
-mutation fails `cleanup_ignores_group_signal` as said. The two cases r2 added, and the STOP-then-KILL order, were not
-in that measurement: the implementer records their red run with the others.
+mutation fails `cleanup_ignores_group_signal` as said. The three cases r2 and r3 added were not in that measurement, and the prototype killed a list of children, not a
+process group: the implementer records the three red runs with the others, and one more mutation proof, `finish`
+with `kill -KILL "$pid"` instead of the group kill must fail `fallback_late_child_killed`.
 
 **Gates** (`.claude/skills/develop/gates.md`). No compiled source changes, so no `xcodebuild` line runs.
 
-- Step 1 gate: the ten new cases by name plus `cleanup_ignores_repeated_signal cleanup_first_signal_wins
+- Step 1 gate: the eleven new cases by name plus `cleanup_ignores_repeated_signal cleanup_first_signal_wins
   cleanup_ignores_group_signal cleanup_group_signal_in_grace_loop cleanup_signal_while_lease_is_granted
   cleanup_after_normal_end fallback_boot_signalled fallback_cleanup_ignores_repeated_signal pool_signalled_int_acquire
   pool_signalled_int_test pool_signalled_hup_build holder_survives_group_signal lock_wait_signalled fallback_run
@@ -307,8 +325,8 @@ in that measurement: the implementer records their red run with the others.
 - Step 2 is docs-only: `git diff --check`, the skill's citations still resolve.
 - No by-hand run is required: the change is in the script's own shell, and the stubs stand in for the tools exactly
   where the behaviour differs (a slow, a hung and a failing give-back). §6 names what only a real pool could show.
-- **Landing command:** `scripts/test_snapshot_gallery.sh cleanup_survives_later_signal cleanup_survives_back_to_back_signals fallback_cleanup_survives_later_signal cleanup_hung_release_killed_after_grace cleanup_hung_release_after_normal_end cleanup_hung_release_gets_term_first cleanup_after_normal_end_later_signal fallback_hung_shutdown_killed_after_grace cleanup_failed_release_keeps_signal_status fallback_failed_shutdown_keeps_signal_status && scripts/test_snapshot_gallery.sh && bash -n scripts/snapshot-gallery.sh && bash -n scripts/test_snapshot_gallery.sh && git diff --check`
-  (the ten cases by name, so a name missing from the script fails the line rather than being skipped with `ALL`; then
+- **Landing command:** `scripts/test_snapshot_gallery.sh cleanup_survives_later_signal cleanup_survives_back_to_back_signals fallback_cleanup_survives_later_signal cleanup_hung_release_killed_after_grace cleanup_hung_release_after_normal_end cleanup_hung_release_gets_term_first cleanup_after_normal_end_later_signal fallback_hung_shutdown_killed_after_grace fallback_late_child_killed cleanup_failed_release_keeps_signal_status fallback_failed_shutdown_keeps_signal_status && scripts/test_snapshot_gallery.sh && bash -n scripts/snapshot-gallery.sh && bash -n scripts/test_snapshot_gallery.sh && git diff --check`
+  (the eleven cases by name, so a name missing from the script fails the line rather than being skipped with `ALL`; then
   every case, ending with `all lifecycle checks passed`; no device: the cases run on stubs).
 
 ## 5. Invariants
@@ -332,15 +350,16 @@ in that measurement: the implementer records their red run with the others.
   give-back (21 s by default). Before, it had no bound.
 - **Ctrl-C can no longer end a cleanup.** That is the rule. Only KILL does; the lock holder then frees the lock within
   a second and the pool frees the lease, as today.
-- **Grandchildren of a stopped give-back** (a `simctl` that `simpool` started) are not killed and may live on until
-  they end by themselves. They hold neither the gallery lock nor the lease; they do hold the script's output, so a
-  caller reading it through a pipe waits for them, as it does today for an `xcodebuild` orphaned by a killed
-  `buildlock`. Accepted: it needs a give-back that hung in the first place.
-- **Bash 3.2**: `trap ''` inside the EXIT trap, `wait` for the status after a `kill -0` poll, and a function run with
-  `&`. All three are in the prototype the suite ran against; `wait_child` already relies on the second.
+- **Everything a stopped give-back started is killed with it** (its process group), so nothing of it holds the
+  script's output after the exit. Only a process that left the group would survive (§2.4).
+- **Job control for one start** (`set -m` … `set +m`): the give-back reads `/dev/null`, so being a background group
+  cannot stop it on terminal input; a terminal with `tostop` set would stop a background group that writes to it, and
+  the grace then ends it like any hang. Bash may print a job line for it ("[1]+ Killed: 9"): cosmetic.
+- **Bash 3.2**: `trap ''` inside the EXIT trap, `wait` for the status after a `kill -0` poll, a function run with
+  `&`, and `set -m` around it. The first three are in the prototype the suite ran against (`wait_child` already relies
+  on the second); the fourth was checked by itself (§2.4) and is pinned by `fallback_late_child_killed`.
 - **One residual, as in APP-21:** a signal between the EXIT trap's start and `trap ''` (one statement) sets the flag
   on a run that ended by itself, which then exits with the signal's status after a complete cleanup. Harmless.
-- **Cosmetic:** bash may print "Killed: 9" for the give-back the grace stopped.
 - **Timing in the tests:** every signal is sent after a visible state; the fixed pauses are the 3.2 s of the later
   signal and the 0.5 s before the ignored TERM. The suite grows by about 25 s (the deleted case took 4 s).
 - Rollout: scripts and a skill; nothing ships in the apps. Pull request risk: Low.
@@ -357,8 +376,10 @@ in that measurement: the implementer records their red run with the others.
 - **A signal during the cleanup of a run that ended by itself is ignored and does not change the status** (the rule is
   silent on the status; today's behaviour within 2 s, kept).
 - **A second signal before the cleanup starts is ignored whenever it comes**; the first one's status stays.
-- **The direct children of the give-back are killed, not the whole tree** (today's reach with `pkill -P`), read
-  after the give-back is frozen with STOP (r2).
+- **The give-back runs in its own process group and the group is killed** (r3), not a list of its children.
+- **Review round 2 (Codex), all accepted:** the STOP that may land after a fork and the listing under a command
+  substitution (both blockers, answered by the process group), a fallback case whose late child must be gone, the
+  `hang-term` readiness.
 - **Review round 1 (Codex), all accepted but one:** the late-child race (blocker), the TERM-observing case, the later
   signal after a normal end, §2.6's wording, the landing command's names. Rejected: bounding the shutdown inside
   `release` (§3). `gone_within` and `wait_child` are the existing code the reviewer names; §2.3 and §2.4 already say so.
@@ -373,5 +394,5 @@ None.
 
 ## Steps
 
-1. **The cleanup always finishes** — `scripts/test_snapshot_gallery.sh` first: the `hang`, `hang-term` and `STUB_SHUTDOWN_FAIL` stub modes, the ten new cases, `cleanup_stopped_by_later_signal` deleted, `cleanup_failed_release_after_signal` replaced, the grace of 5 on the two slow-release cases, `ALL`, the two comments; the red proof on today's script. Then `scripts/snapshot-gallery.sh`: `on_signal` as a flag only, `gone_within`, `trap '' INT TERM HUP` at the cleanup's start, `finish` with the grace (TERM, then STOP and KILL), the status line moved after the give-back, the fallback's message for a stopped shutdown, the three comments; the mutation proof and the step gate.
+1. **The cleanup always finishes** — `scripts/test_snapshot_gallery.sh` first: the `hang`, `hang-term`, `term-fail`, `STUB_LIST_HANG` and `STUB_SHUTDOWN_FAIL` stub modes, the eleven new cases, `cleanup_stopped_by_later_signal` deleted, `cleanup_failed_release_after_signal` replaced, the grace of 5 on the two slow-release cases, `ALL`, the two comments; the red proof on today's script. Then `scripts/snapshot-gallery.sh`: `on_signal` as a flag only, `gone_within`, `trap '' INT TERM HUP` at the cleanup's start, `finish` with the give-back in its own process group and the grace (TERM, then KILL, to the group), the status line moved after the give-back, the fallback's message for a stopped shutdown, the three comments; the mutation proof and the step gate.
 2. **The skill and the index** — `.claude/skills/preview-gallery/SKILL.md`: the "Not yet in BChess's script (issue #103)" note replaced by what the script does, the lifecycle-tests sentence; `planning/README.md`: this plan's row updated at landing, the APP-21 row marked implemented (PR #102) with its 2 s rule superseded by APP-22.
