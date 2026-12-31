@@ -382,6 +382,7 @@ with `kill -KILL "$pid"` instead of the group kill must fail `fallback_late_chil
   silent on the status; today's behaviour within 2 s, kept).
 - **A second signal before the cleanup starts is ignored whenever it comes**; the first one's status stays.
 - **The give-back runs in its own process group and the group is killed** (r3), not a list of its children.
+- **Implementation review round 1 (Codex):** the unused `i` and the stale comment fixed; the finding that KILL can follow a leader's early exit within the second is rejected: the TERM second is for a tool that handles TERM itself, the group KILL is unconditional by design (§2.4), and a descendant of an exited leader is not promised a grace.
 - **Review round 3 (Codex), no blocker, `substantive: no`, both accepted:** the mutation proof's case, §2.4's claim.
 - **Review round 2 (Codex), all accepted:** the STOP that may land after a fork and the listing under a command
   substitution (both blockers, answered by the process group), a fallback case whose late child must be gone, the

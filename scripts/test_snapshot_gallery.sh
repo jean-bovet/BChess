@@ -1436,7 +1436,7 @@ cleanup_first_signal_wins() {   # INT, then TERM during the cleanup: the run end
     expect cleanup_first_signal_wins "the lease was given back" called "simpool released $POOL_UDID"
 }
 
-cleanup_ignores_group_signal() {   # a copy sent to the process group reaches the release too: it is shielded
+cleanup_ignores_group_signal() {   # a signal sent to the process group is ignored by the cleanup's own shell and its grace sleeps; the release runs in its own group, out of reach, and completes
     CASE=cleanup_ignores_group_signal
     pool_setup
     start_signalled own STUB_TEST_BLOCK=1 STUB_RELEASE_SLOW=2 BCHESS_SNAPSHOT_KILL_GRACE=5

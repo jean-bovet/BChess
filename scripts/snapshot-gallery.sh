@@ -224,7 +224,7 @@ finish() {
   return "$rc"
 }
 cleanup() {
-  local status=$? rc=0 i
+  local status=$? rc=0
   trap '' INT TERM HUP         # from here nothing cuts the cleanup short; every child started below inherits the ignore
   trap - EXIT
   if [[ -n "$CHILD" ]]; then
